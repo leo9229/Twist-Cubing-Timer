@@ -2,6 +2,20 @@ window.club=(()=>{
  const account=$('account'),rooms=$('rooms'),msg=m=>$('netStatus').textContent=m;
  let user=load('twist-account',null),room=null,busy=false,pending=load('twist-pending',null);
  const active=()=>$('clubView').classList.contains('active');
+ function openAccount(){
+  const dialog=$('modal'),body=$('modalBody');
+  if(dialog.open)return;
+  body.replaceChildren();
+  account.hidden=false;
+  body.append(account);
+  render();
+  dialog.addEventListener('close',()=>{
+   $('clubView').append(account);
+   account.hidden=true;
+   body.replaceChildren();
+  },{once:true});
+  dialog.showModal();
+ }
  const button=(id,label,p=false)=>'<button class="btn '+(p?'primary':'')+'" id="'+id+'">'+label+'</button>';
  function say(m){msg(m);if(!active())toast(m)}
  async function call(op,body={},key=user?.key){
@@ -32,7 +46,7 @@ window.club=(()=>{
  function render(){
   if(!user){
    account.innerHTML='<h2>Konto Twist</h2><p class="small muted">Konto otworzysz kluczem zamiast hasła. Zapisz klucz w bezpiecznym miejscu. Nie udostępniaj go innym. Nie ma możliwości odzyskania go e-mailem.</p><div class="row2"><input id="nick" placeholder="Pseudonim" aria-label="Pseudonim" maxlength="24">'+button('createUser','Utwórz konto',true)+'</div><h3>Mam już konto</h3><div class="row2"><input type="password" id="loginKey" placeholder="Klucz konta" aria-label="Klucz konta" autocomplete="off">'+button('login','Zaloguj')+'</div>';
-   rooms.innerHTML='<h2>Trening ze znajomymi</h2><p>Załóż prywatny pokój lub zagraj 1 na 1. Każdy dostaje taki sam scramble 3×3. Ranking pokazuje najpierw wygrane, potem najlepszy czas.</p><p class="small muted">Po zalogowaniu możesz dołączyć kodem pokoju. Konto jest potrzebne wyłącznie do funkcji online.</p>';
+   rooms.innerHTML='<h2>Battle · 1v1</h2><p>Załóż prywatny pokój lub zagraj 1 na 1. Każdy dostaje taki sam scramble 3×3. Ranking pokazuje najpierw wygrane, potem najlepszy czas.</p><p class="small muted">Po zalogowaniu możesz dołączyć kodem pokoju. Konto jest potrzebne do gry online.</p>'+button('battleLogin','Zaloguj się lub utwórz konto',true);$('battleLogin').onclick=openAccount;
    $('createUser').onclick=()=>run(async()=>{user=await call('create',{name:$('nick').value.trim()});persist();render();$('keyInfo').open=true;msg('Konto utworzone. Zapisz swój prywatny klucz.')});
    $('login').onclick=()=>run(async()=>{const key=$('loginKey').value.trim();user={...await call('login',{},key),key};persist();render();msg('Zalogowano. Wybierz „Synchronizuj”, aby połączyć wyniki.')});return
   }
@@ -53,7 +67,7 @@ window.club=(()=>{
  function renderRoom(){
   if(!user)return;
   if(!room){
-   rooms.innerHTML='<h2>Prywatny pokój</h2><p class="small muted">Tylko osoby z kodem zobaczą pseudonimy i wyniki rozegranych rund. Kod wygasa po 7 dniach. Podawaj znajomym wyłącznie kod pokoju.</p><div class="row2">'+button('duel','Pojedynek 1 na 1',true)+button('group','Pokój do 12 osób')+'</div><div class="row2"><input id="invite" placeholder="Kod pokoju" aria-label="Kod pokoju" maxlength="18">'+button('join','Dołącz')+'</div>';
+   rooms.innerHTML='<h2>Battle · prywatny pokój</h2><p class="small muted">Tylko osoby z kodem zobaczą pseudonimy i wyniki rozegranych rund. Kod wygasa po 7 dniach. Podawaj znajomym wyłącznie kod pokoju.</p><div class="row2">'+button('duel','Pojedynek 1 na 1',true)+button('group','Pokój do 12 osób')+'</div><div class="row2"><input id="invite" placeholder="Kod pokoju" aria-label="Kod pokoju" maxlength="18">'+button('join','Dołącz')+'</div>';
    for(const k of ['duel','group'])$(k).onclick=()=>run(async()=>remember(await call('room',{duel:k==='duel'})));
    $('join').onclick=()=>run(async()=>remember(await call('join',{code:$('invite').value.trim().toLowerCase()})));return
   }
@@ -66,5 +80,5 @@ window.club=(()=>{
   $('leave').onclick=()=>run(async()=>{if(T.playing())return msg('Najpierw zakończ trening.');await call('leave',{code:r.code});remember(null)})
  }
  setInterval(async()=>{if(!room||busy||!active()||document.hidden)return;let r=room;try{const next=await call('poll',{code:r.code});if(room===r&&!busy&&JSON.stringify(next)!==JSON.stringify(r)){room=next;renderRoom()}}catch(e){msg(e.message);if(/wygasł|Dołącz/.test(e.message))remember(null)}},5000);
- return {render}
+ return {render,openAccount}
 })();
