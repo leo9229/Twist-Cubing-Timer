@@ -91,7 +91,7 @@
  }
  function leave(reason=''){
   const prev=link;if(!prev)return;
-  link=null;latest=null;window.T?.live(null);message=reason;cancel();pattern=null;battery=lastMove='';
+  link=null;window.dispatchEvent(new Event('twist-smart-change'));latest=null;window.T?.live(null);message=reason;cancel();pattern=null;battery=lastMove='';
   prev.subs.forEach(s=>s.unsubscribe());prev.abort.abort();
   prev.cube?.commands.disconnect().catch(()=>{});
   if(state==='running'||inspectAt)reset();
@@ -108,7 +108,7 @@
    const cube=await api.connectSmartCube({signal:local.abort.signal,macAddress:hex?hex.match(/../g).join(':'):undefined,
     requestMacAddress:async device=>{if(link!==local)return null;return prompt('Podaj adres Bluetooth kostki '+device.name+' (np. AA:BB:CC:DD:EE:FF). Adres pozostaje w przeglądarce.')||null}});
    if(link!==local){await cube.commands.disconnect();return}
-   local.cube=cube;
+   local.cube=cube;window.dispatchEvent(new Event('twist-smart-change'));
    const lost=()=>{if(link===local)leave('Utracono połączenie z kostką. Połącz ponownie.')};
    const watch=(stream,fn,onComplete)=>{if(stream&&link===local)local.subs.push(stream.subscribe({next:e=>{if(link===local)fn(e)},error:lost,complete:onComplete}))};
    openView('timer');
