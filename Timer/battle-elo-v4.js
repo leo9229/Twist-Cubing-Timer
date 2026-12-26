@@ -8,6 +8,7 @@ window.club=(()=>{
   const data=await res.json();if(!res.ok||data.error)throw Error(data.error||'Błąd wyszukiwania.');return data;
  }
  async function updateQueue(data){
+  if(Number.isFinite(data.elo))elo=data.elo;
   if(data.state==='matched'&&data.code){
    queueMode=null;queueCategory=data.category||'casual';
    const joined=await call('poll',{code:data.code});
@@ -89,7 +90,7 @@ window.club=(()=>{
   call('rating').then(d=>{elo=d.elo;renderRoom()}).catch(()=>{});
   renderRoom()
  }
- function remember(r){room=r;user.code=r?.code;persist();renderRoom()}
+ function remember(r){if(Number.isFinite(r?.elo))elo=r.elo;room=r;user.code=r?.code;persist();renderRoom()}
  async function submit(s,r){
   pending={code:r.code,round:r.n,ms:s.dnf?null:Math.max(100,Math.round(val(s)))};store('twist-pending',pending);
   openView('club');await sendPending()
@@ -121,7 +122,7 @@ window.club=(()=>{
   try{const data=await battle('status');if(data.state==='matched'||data.state==='waiting'||queueMode)await updateQueue(data)}
   catch(e){say(e.message)}finally{queueBusy=false}
  },5000);
- setInterval(async()=>{if(!room||busy||!active()||document.hidden)return;let r=room;try{const next=await call('poll',{code:r.code});if(room===r&&!busy&&JSON.stringify(next)!==JSON.stringify(r)){room=next;renderRoom();if(next.ranked&&next.done)call('rating').then(d=>{elo=d.elo;renderRoom()}).catch(()=>{})}}catch(e){msg(e.message);if(/wygasł|Dołącz/.test(e.message))remember(null)}},5000);
+ setInterval(async()=>{if(!room||busy||!active()||document.hidden)return;let r=room;try{const next=await call('poll',{code:r.code});if(room===r&&!busy&&JSON.stringify(next)!==JSON.stringify(r)){room=next;if(Number.isFinite(next.elo))elo=next.elo;renderRoom();if(next.ranked&&next.done)call('rating').then(d=>{elo=d.elo;renderRoom()}).catch(()=>{})}}catch(e){msg(e.message);if(/wygasł|Dołącz/.test(e.message))remember(null)}},5000);
  window.addEventListener('twist-smart-change',()=>{if(user&&!room)renderRoom()});
  return {render,openAccount}
 })();
