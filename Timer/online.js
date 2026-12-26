@@ -18,10 +18,7 @@ window.club=(()=>{
   if(queueBusy||busy)return;
   queueBusy=true;
   try{
-   if(mode==='smart'&&!(window.smart?.connected?.()||window.smart?.isConnected?.())){
-    // Device APIs vary; do not claim the Smart Cube is verified at matchmaking time.
-    msg('Tryb Smart Cube wymaga podłączonej kostki przed pomiarem.');
-   }
+   if(mode==='smart')msg('Smart Cube: połącz kostkę w ustawieniach pomiaru przed rozpoczęciem rundy.');
    await updateQueue(await battle('join',mode));
   }catch(e){say(e.message)}finally{queueBusy=false}
  }
@@ -80,7 +77,7 @@ window.club=(()=>{
   }
   account.innerHTML='<h2>'+esc(user.name)+'</h2><p class="muted small">Synchronizacja na żądanie łączy historię i sesje. Przy tym samym identyfikatorze pierwszeństwo ma kopia lokalna. Tło i wygląd zostają na urządzeniu.</p><div class="row2">'+button('sync','Synchronizuj',true)+button('logout','Wyloguj')+'</div><details id="keyInfo"><summary>Prywatny klucz do logowania</summary><code id="personalKey"></code><p class="small">Skopiuj go tylko na własne urządzenie. Wylogowanie pozostawia historię lokalną.</p>'+button('erase','Usuń konto i kopię online')+'</details>';
   $('personalKey').textContent=user.key;$('sync').onclick=()=>run(sync);
-  const logout=()=>{room=user=pending=null;store('twist-pending',null);persist();render();msg('Wylogowano. Wyniki lokalne pozostały na urządzeniu.')};
+  const logout=()=>{if(user)battle('cancel').catch(()=>{});queueMode=null;room=user=pending=null;store('twist-pending',null);persist();render();msg('Wylogowano. Wyniki lokalne pozostały na urządzeniu.')};
   $('logout').onclick=()=>{if(!busy&&confirm('Czy klucz jest zapisany? Bez niego nie odzyskasz konta.'))logout()};
   $('erase').onclick=()=>run(async()=>{if(!confirm('Trwale usunąć konto i kopię online? Dane lokalne pozostaną. Wyniki udostępnione w innych pokojach wygasną z pokojami.'))return;if(room)await call('leave',{code:room.code});await call('erase');logout();msg('Usunięto konto.')});
   if(user.code&&!room)run(async()=>{try{room=await call('poll',{code:user.code})}catch(e){if(/wygasł|Dołącz/.test(e.message)){delete user.code;persist()}throw e}finally{renderRoom()}});
@@ -108,7 +105,7 @@ window.club=(()=>{
   if($('playRoom')){$('playRoom').disabled=r.users.length<2;$('playRoom').onclick=()=>T.begin({kind:'room',alg:r.alg,label:'Pokój · '+r.n,submit:s=>submit(s,r)})}
   if($('retry'))$('retry').onclick=sendPending;
   if($('next'))$('next').onclick=()=>run(async()=>remember(await call('next',{code:r.code,round:r.n})));
-  $('leave').onclick=()=>run(async()=>{if(T.playing())return msg('Najpierw zakończ trening.');await call('leave',{code:r.code});remember(null)})
+  $('leave').onclick=()=>run(async()=>{if(T.playing())return msg('Najpierw zakończ trening.');await call('leave',{code:r.code});await battle('cancel').catch(()=>{});remember(null)})
  }
  setInterval(async()=>{
   if(!user||!active()||document.hidden||queueBusy||busy||room)return;
