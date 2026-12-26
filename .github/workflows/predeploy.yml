@@ -17,6 +17,6 @@ jobs:
         with:
           node-version: '22'
       - name: Check JavaScript syntax
-        run: find Timer netlify/functions tests -type f \( -name '*.js' -o -name '*.mjs' \) -print0 | xargs -0 -n1 node --check
+        run: find Timer worker netlify/functions tests -type f \( -name '*.js' -o -name '*.mjs' \) -print0 | xargs -0 -n1 node --check
       - name: Check Battle contracts
         run: node tests/battle-contract.mjs
