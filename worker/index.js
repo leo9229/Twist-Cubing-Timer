@@ -18,7 +18,7 @@ async function settle(db,code,r){
  const ra=await rating(db,ids[0]),rb=await rating(db,ids[1]);
  const suspicious=ids.some(id=>r.users[id].ms!==null&&r.users[id].ms<ratingFloor(id===ids[0]?ra:rb));
  if(suspicious){r.review=true;r.rated=true;return}
- const result=a.ms===b.ms?.5:(a.ms===null?0:b.ms===null?1:a.ms<b.ms?1:0);
+ const result=a.ms===b.ms ? 0.5 :(a.ms===null?0:b.ms===null?1:a.ms<b.ms?1:0);
  const da=ratingChange(ra,rb,result),dbb=ratingChange(rb,ra,1-result);
  await db.batch([db.prepare('UPDATE twist_ratings SET elo=MAX(100,elo+?),played=played+1,wins=wins+? WHERE uid=?').bind(da,result===1?1:0,ids[0]),db.prepare('UPDATE twist_ratings SET elo=MAX(100,elo+?),played=played+1,wins=wins+? WHERE uid=?').bind(dbb,result===0?1:0,ids[1])]);
  r.rated=true;r.eloChange={[ids[0]]:da,[ids[1]]:dbb};
@@ -111,6 +111,7 @@ export default {
   try{
    const raw=await request.text();ensure(raw.length<3400000,'Zbyt duże żądanie.',413);
    const b=JSON.parse(raw);ensure(b&&typeof b.op==='string');
+   await env.DB.prepare('CREATE TABLE IF NOT EXISTS twist_ratings(uid TEXT PRIMARY KEY REFERENCES twist_accounts(uid) ON DELETE CASCADE,elo INTEGER NOT NULL DEFAULT 400,played INTEGER NOT NULL DEFAULT 0,wins INTEGER NOT NULL DEFAULT 0)').run();
    return json(url.pathname.endsWith('/battle')?await battle(env.DB,b,request):await twist(env.DB,b,request));
   }catch(e){return json({error:e.status?e.message:'Serwer online jest chwilowo niedostępny.'},e.status||503)}
  }
