@@ -1,6 +1,6 @@
 const PREFIX = 'twist-pwa-' + self.registration.scope + '-';
-const CACHE = PREFIX + 'fcbb3252a193';
-const ASSETS = ['./index.html', './icon-180.png', './icon-192.png', './icon-512.png', './manifest.webmanifest'];
+const CACHE = PREFIX + 'timers-v1';
+const ASSETS = ['./timers-v1.js','./index.html', './icon-180.png', './icon-192.png', './icon-512.png', './manifest.webmanifest'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
