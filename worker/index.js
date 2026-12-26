@@ -20,7 +20,12 @@ async function settle(db,code,r){
  if(suspicious){r.review=true;r.rated=true;return}
  const result=a.ms===b.ms ? 0.5 :(a.ms===null?0:b.ms===null?1:a.ms<b.ms?1:0);
  const da=ratingChange(ra,rb,result),dbb=ratingChange(rb,ra,1-result);
- await db.batch([db.prepare('UPDATE twist_ratings SET elo=MAX(100,elo+?),played=played+1,wins=wins+? WHERE uid=?').bind(da,result===1?1:0,ids[0]),db.prepare('UPDATE twist_ratings SET elo=MAX(100,elo+?),played=played+1,wins=wins+? WHERE uid=?').bind(dbb,result===0?1:0,ids[1])]);
+ const token=random(16);
+ await db.batch([
+ db.prepare('INSERT OR IGNORE INTO twist_rating_rounds(code,round,token) VALUES(?,?,?)').bind(code,r.n,token),
+ db.prepare('UPDATE twist_ratings SET elo=MAX(100,elo+?),played=played+1,wins=wins+? WHERE uid=? AND EXISTS(SELECT 1 FROM twist_rating_rounds WHERE code=? AND round=? AND token=?)').bind(da,result===1?1:0,ids[0],code,r.n,token),
+ db.prepare('UPDATE twist_ratings SET elo=MAX(100,elo+?),played=played+1,wins=wins+? WHERE uid=? AND EXISTS(SELECT 1 FROM twist_rating_rounds WHERE code=? AND round=? AND token=?)').bind(dbb,result===0?1:0,ids[1],code,r.n,token)
+ ]);
  r.rated=true;r.eloChange={[ids[0]]:da,[ids[1]]:dbb};
 }
 async function account(db,req){
@@ -42,13 +47,13 @@ async function roomOp(db,b,me){
  if(op==='score'){ensure(b.round===r.n&&u.ms===undefined,'Ten wynik został już zapisany lub runda się zmieniła.');ensure(b.ms===null||(Number.isInteger(b.ms)&&b.ms>=100&&b.ms<=86400000));u.ms=b.ms;if(u.ms!==null)u.best=Math.min(u.best??Infinity,u.ms)}
  const users=Object.values(r.users);
  if(users.length>=2&&users.every(x=>x.ms!==undefined)&&!r.done){r.done=true;const best=Math.min(...users.map(x=>x.ms??Infinity));for(const x of users)if(x.ms===best)x.wins++}
- if(op==='next'){ensure(uid===r.host&&r.n===b.round&&r.done,'Poczekaj na wyniki wszystkich osób.');for(const x of users)delete x.ms;r.n++;r.alg=scramble();r.done=false}
- if(op==='score'&&r.done)await settle(db,code,r);
+ if(op==='next'){ensure(uid===r.host&&r.n===b.round&&r.done,'Poczekaj na wyniki wszystkich osób.');for(const x of users)delete x.ms;r.n++;r.alg=scramble();r.done=false;delete r.rated;delete r.review;delete r.eloChange}
+ if((op==='score'||op==='poll')&&r.done&&!r.rated){await settle(db,code,r);if(r.rated&&op==='poll')await db.prepare('UPDATE twist_rooms SET data=? WHERE code=?').bind(JSON.stringify(r),code).run();}
  if(op==='leave'){delete r.users[uid];if(uid===r.host)r.host=Object.keys(r.users)[0]}
  if(make)await db.prepare('INSERT INTO twist_rooms(code,data,expires) VALUES(?,?,?)').bind(code,JSON.stringify(r),now()+7*86400000).run();
  else if(op==='leave'&&!r.host)await db.prepare('DELETE FROM twist_rooms WHERE code=?').bind(code).run();
  else if(op!=='poll')await db.prepare('UPDATE twist_rooms SET data=? WHERE code=?').bind(JSON.stringify(r),code).run();
- return {...view(code,r,uid),ranked:!!r.ranked,review:!!r.review,eloChange:r.eloChange?.[uid]??null};
+ return {...view(code,r,uid),elo:await rating(db,uid),ranked:!!r.ranked,review:!!r.review,eloChange:r.eloChange?.[uid]??null};
 }
 async function twist(db,b,req){
  const op=b.op;
@@ -112,6 +117,7 @@ export default {
    const raw=await request.text();ensure(raw.length<3400000,'Zbyt duże żądanie.',413);
    const b=JSON.parse(raw);ensure(b&&typeof b.op==='string');
    await env.DB.prepare('CREATE TABLE IF NOT EXISTS twist_ratings(uid TEXT PRIMARY KEY REFERENCES twist_accounts(uid) ON DELETE CASCADE,elo INTEGER NOT NULL DEFAULT 400,played INTEGER NOT NULL DEFAULT 0,wins INTEGER NOT NULL DEFAULT 0)').run();
+   await env.DB.prepare('CREATE TABLE IF NOT EXISTS twist_rating_rounds(code TEXT NOT NULL,round INTEGER NOT NULL,token TEXT NOT NULL,PRIMARY KEY(code,round))').run();
    return json(url.pathname.endsWith('/battle')?await battle(env.DB,b,request):await twist(env.DB,b,request));
   }catch(e){return json({error:e.status?e.message:'Serwer online jest chwilowo niedostępny.'},e.status||503)}
  }
