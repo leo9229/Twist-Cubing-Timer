@@ -2,7 +2,7 @@
  const supported=!!navigator.bluetooth?.requestDevice;
  const buttons=[$('cubePair'),$('cubeConnect')];
  const unavailable='Brak Web Bluetooth. Użyj Chrome na Androidzie, Windows lub macOS. Safari na iPadzie nie obsługuje tej funkcji natywnie.';
- let prefixes=[];
+ let prefixes=[],trace=null,latest=null;
  let api,loading=false,link=null,pattern=null,target=null,targetText='',armed=false,custom=false,battery='',lastMove='',message='';
  const selected=()=>opts.inputMode==='cube';
  const active=()=>selected()&&event==='333'&&$('timerView').classList.contains('active')&&!editing&&!document.querySelector('dialog[open]');
@@ -13,7 +13,7 @@
   });
  }
  function solved(p){return p.experimentalIsSolved({ignorePuzzleOrientation:true,ignoreCenterOrientation:true})}
- function cancel(){armed=custom=false;target=null;targetText='';prefixes=[]}
+ function cancel(){trace=null;armed=custom=false;target=null;targetText='';prefixes=[]}
  function matches(){
   if(!pattern||!currentScramble)return false;
   if(targetText!==currentScramble){
@@ -27,8 +27,8 @@
   return same(pattern,target)&&!solved(pattern);
  }
  function prepare(manual){
-  if(!active()||!pattern||state!=='idle'||!currentScramble||solved(pattern))return;
-  armed=true;custom=manual;
+  if(manual&&window.T?.locked(''))return;if(!active()||!pattern||state!=='idle'||!currentScramble||solved(pattern))return;
+  armed=true;custom=manual;if(!manual)window.T?.progress(prefixes.length-1,[],pattern,prefixes);
   if(opts.inspect&&!inspectAt)pressStart();
  }
  function draw(){
@@ -51,6 +51,8 @@
   let text=wrong?'Wybierz konkurencję 3×3×3.':!connected?note:running?'Ułóż kostkę, aby zakończyć pomiar.':armed?'Gotowa · pierwszy ruch uruchomi pomiar.':!pattern?'Oczekiwanie na stan kostki…':!currentScramble?'Generowanie scramble’a…':'Wykonaj scramble lub wybierz własne pomieszanie.';
   if(connected&&pattern&&!wrong&&!armed&&!running&&prefixes.length>1&&currentScramble===targetText){
    const n=prefixes.findIndex(p=>same(pattern,p)),turns=targetText.trim().split(/\s+/);
+   window.T?.progress(n,turns,pattern,prefixes);
+   if(n<0)text='Ruch poza sekwencją · cofnij ruch lub użyj własnego pomieszania.';
    if(n>=0&&n<turns.length)text='Scramble '+n+'/'+turns.length+' · następny ruch: '+turns[n];
   }
   $('cubeFeedback').textContent=text;
@@ -63,27 +65,32 @@
   if(!inspectAt)hint(text);
   if(!running&&!inspectAt)status(armed?'Gotowa':connected?'Smart Cube · połączono':'Smart Cube');
  }
- function receive(p){
+ function receive(p,facelets){const before=latest;latest=facelets;window.T?.live(facelets);
   const old=pattern;pattern=p;
   if(!active()||!currentScramble){if(armed)cancel();draw();return}
   const changed=old&&!same(old,p);
   if(armed&&changed&&state==='idle'){
    armed=false;start();
    if(state!=='running')return;
-   if(custom)solveScramble='';
+   if(custom)solveScramble='';trace=before?[{f:before,t:0}]:null;
    document.body.classList.add('ble-running');
   }
-  if(state==='running'&&solved(p)){
+  if(state==='running'&&changed&&trace&&facelets){
+    let turn='?';
+    for(const f of 'URFDLBMES'){for(const k of ['',"'","2"]){if(same(old.applyMove(f+k),p)){turn=f+k;break}}if(turn!=='?')break}
+    trace.push({f:facelets,t:Math.round(performance.now()-startAt),m:turn});
+   }
+   if(state==='running'&&solved(p)){
    const ms=performance.now()-startAt;
    const note='Smart Cube'+(custom?' · własne pomieszanie':'');
-   cancel();
-   if(ms>=100)finish(ms,note);else{reset();toast('Pomiar zbyt krótki. Spróbuj ponownie.')}
+   const frames=trace;cancel();
+   if(ms>=100)finish(ms,note,frames);else{reset();toast('Pomiar zbyt krótki. Spróbuj ponownie.')}
   }else if(!armed&&state==='idle'&&matches())prepare(false);
   draw();
  }
  function leave(reason=''){
   const prev=link;if(!prev)return;
-  link=null;message=reason;cancel();pattern=null;battery=lastMove='';
+  link=null;latest=null;window.T?.live(null);message=reason;cancel();pattern=null;battery=lastMove='';
   prev.subs.forEach(s=>s.unsubscribe());prev.abort.abort();
   prev.cube?.commands.disconnect().catch(()=>{});
   if(state==='running'||inspectAt)reset();
@@ -108,7 +115,7 @@
    watch(cube.events.info,e=>{if(e.type==='battery'&&Number.isFinite(e.battery)){battery=' · '+e.battery+'%';draw()}});
    watch(cube.events.moves,e=>{lastMove=e.move;draw()});
    watch(cube.events.diagnostics,e=>{if(e.type==='gap'&&(armed||state==='running')){reset();toast('Brak części ruchów. Pomiar anulowany.')}});
-   watch(cube.events.state,e=>receive(e.pattern),lost);
+   watch(cube.events.state,e=>receive(e.pattern,e.facelets),lost);
    if(link===local){draw();toast('Połączono z kostką')}
   }catch(e){if(link===local)leave(e.name==='NotFoundError'?'Nie wybrano kostki.':'Połączenie nieudane. Sprawdź model, adres MAC i inne aplikacje Bluetooth.')}
  }

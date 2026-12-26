@@ -1,6 +1,6 @@
 const PREFIX = 'twist-pwa-' + self.registration.scope + '-';
-const CACHE = PREFIX + 'smart-cube-v1';
-const ASSETS = ['./smart-cube.js','./btcube-2.0.1.mjs','./timers-v1.js?modes=1','./index.html', './icon-180.png', './icon-192.png', './icon-512.png', './manifest.webmanifest'];
+const CACHE = PREFIX + 'twist2-01';
+const ASSETS = ['./smart-cube.js?v=2','./twist2.css','./twist2.js','./online.js','./drills.js','./btcube-2.0.1.mjs','./timers-v1.js?modes=1','./index.html', './icon-180.png', './icon-192.png', './icon-512.png', './manifest.webmanifest'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
