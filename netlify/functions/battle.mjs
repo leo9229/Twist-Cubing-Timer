@@ -21,7 +21,7 @@ export default async function handle(request){
   await client.query("DELETE FROM twist_battle_queue WHERE joined_at < now() - interval '3 minutes' AND room_code IS NULL");
   const own=(await client.query('SELECT mode,room_code FROM twist_battle_queue WHERE uid=$1',[me.uid])).rows[0];
   if(op==='cancel'){
-   await client.query('DELETE FROM twist_battle_queue WHERE uid=$1 AND room_code IS NULL',[me.uid]);
+   await client.query('DELETE FROM twist_battle_queue WHERE uid=$1',[me.uid]);
    await client.query('COMMIT');transaction=false;return respond({state:'cancelled'});
   }
   if(op==='status'){
