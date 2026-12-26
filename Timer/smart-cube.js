@@ -1,0 +1,127 @@
+(()=>{
+ const supported=!!navigator.bluetooth?.requestDevice;
+ const buttons=[$('cubePair'),$('cubeConnect')];
+ const unavailable='Brak Web Bluetooth. Użyj Chrome na Androidzie, Windows lub macOS. Safari na iPadzie nie obsługuje tej funkcji natywnie.';
+ let prefixes=[];
+ let api,loading=false,link=null,pattern=null,target=null,targetText='',armed=false,custom=false,battery='',lastMove='',message='';
+ const selected=()=>opts.inputMode==='cube';
+ const active=()=>selected()&&event==='333'&&$('timerView').classList.contains('active')&&!editing&&!document.querySelector('dialog[open]');
+ function same(a,b){
+  return !!a&&!!b&&['CORNERS','EDGES','CENTERS'].every(k=>{
+   const x=a.patternData[k],y=b.patternData[k];
+   return x.pieces.every((v,i)=>y.pieces[i]===v)&&(k==='CENTERS'||x.orientation.every((v,i)=>y.orientation[i]===v));
+  });
+ }
+ function solved(p){return p.experimentalIsSolved({ignorePuzzleOrientation:true,ignoreCenterOrientation:true})}
+ function cancel(){armed=custom=false;target=null;targetText='';prefixes=[]}
+ function matches(){
+  if(!pattern||!currentScramble)return false;
+  if(targetText!==currentScramble){
+   targetText=currentScramble;target=null;
+   try{
+    let next=pattern.kpuzzle.defaultPattern();prefixes=[next];
+    for(const move of targetText.trim().split(/\s+/)){next=next.applyAlg(move);prefixes.push(next)}
+    target=next;
+   }catch{prefixes=[]}
+  }
+  return same(pattern,target)&&!solved(pattern);
+ }
+ function prepare(manual){
+  if(!active()||!pattern||state!=='idle'||!currentScramble||solved(pattern))return;
+  armed=true;custom=manual;
+  if(opts.inspect&&!inspectAt)pressStart();
+ }
+ function draw(){
+  if(!selected())return;
+  if(supported&&!api&&!loading){
+   loading=true;
+   import('./btcube-2.0.1.mjs').then(m=>{api=m;draw()}).catch(()=>{message='Nie wczytano modułu. Odśwież stronę z dostępem do internetu.';draw()});
+  }
+  const connected=!!link?.cube, busy=!!link&&!connected, running=state==='running';
+  const name=link?.cube?.device?.name||'Smart Cube · 3×3';
+  const note=!supported?unavailable:message||(!api?'Ładowanie…':busy?'Wybierz kostkę i poczekaj na połączenie.':connected?'Połączono · '+name:'Wybudź kostkę i wybierz ją z listy Bluetooth.');
+  $('cubeMessage').textContent=note;
+  $('cubeName').textContent=name+battery+(lastMove?' · Ruch '+lastMove:'');
+  for(const b of buttons){
+   b.disabled=!api||!supported||running||editing;
+   b.textContent=busy?'Anuluj':connected?'Rozłącz':'Połącz kostkę';
+  }
+  $('cubeAddress').disabled=!!link;
+  const btn=$('tapTimer'),wrong=event!=='333';
+  let text=wrong?'Wybierz konkurencję 3×3×3.':!connected?note:running?'Ułóż kostkę, aby zakończyć pomiar.':armed?'Gotowa · pierwszy ruch uruchomi pomiar.':!pattern?'Oczekiwanie na stan kostki…':!currentScramble?'Generowanie scramble’a…':'Wykonaj scramble lub wybierz własne pomieszanie.';
+  if(connected&&pattern&&!wrong&&!armed&&!running&&prefixes.length>1&&currentScramble===targetText){
+   const n=prefixes.findIndex(p=>same(pattern,p)),turns=targetText.trim().split(/\s+/);
+   if(n>=0&&n<turns.length)text='Scramble '+n+'/'+turns.length+' · następny ruch: '+turns[n];
+  }
+  $('cubeFeedback').textContent=text;
+  $('cubeArm').hidden=!connected||!pattern||wrong||running||armed||solved(pattern)||!currentScramble;
+  $('cubeHelp').disabled=running||!!inspectAt;
+  btn.disabled=running||(!wrong&&(!supported||!api||busy||(connected&&!armed)));
+  btn.textContent=wrong?'Wybierz 3×3':!connected?'Połącz kostkę':armed?'Anuluj':'Smart Cube';
+  btn.setAttribute('aria-label',btn.textContent);
+  $('timer-wrap').setAttribute('aria-label',text);
+  if(!inspectAt)hint(text);
+  if(!running&&!inspectAt)status(armed?'Gotowa':connected?'Smart Cube · połączono':'Smart Cube');
+ }
+ function receive(p){
+  const old=pattern;pattern=p;
+  if(!active()||!currentScramble){if(armed)cancel();draw();return}
+  const changed=old&&!same(old,p);
+  if(armed&&changed&&state==='idle'){
+   armed=false;start();
+   if(state!=='running')return;
+   if(custom)solveScramble='';
+   document.body.classList.add('ble-running');
+  }
+  if(state==='running'&&solved(p)){
+   const ms=performance.now()-startAt;
+   const note='Smart Cube'+(custom?' · własne pomieszanie':'');
+   cancel();
+   if(ms>=100)finish(ms,note);else{reset();toast('Pomiar zbyt krótki. Spróbuj ponownie.')}
+  }else if(!armed&&state==='idle'&&matches())prepare(false);
+  draw();
+ }
+ function leave(reason=''){
+  const prev=link;if(!prev)return;
+  link=null;message=reason;cancel();pattern=null;battery=lastMove='';
+  prev.subs.forEach(s=>s.unsubscribe());prev.abort.abort();
+  prev.cube?.commands.disconnect().catch(()=>{});
+  if(state==='running'||inspectAt)reset();
+  if(selected()){draw();if(reason)toast(reason)}
+ }
+ function help(){openView('settings');$('cubeSettings').scrollIntoView({block:'center'})}
+ async function pair(){
+  if(link)return leave();
+  if(!selected()||!api||editing||state!=='idle'||inspectAt)return;
+  const raw=$('cubeAddress').value.trim(),hex=raw.replace(/[: -]/g,'');
+  if(raw&&!/^[a-f0-9]{12}$/i.test(hex)){message='Sprawdź adres MAC kostki.';draw();help();return}
+  const local=link={abort:new AbortController(),subs:[]};message='';draw();
+  try{
+   const cube=await api.connectSmartCube({signal:local.abort.signal,macAddress:hex?hex.match(/../g).join(':'):undefined,
+    requestMacAddress:async device=>{if(link!==local)return null;return prompt('Podaj adres Bluetooth kostki '+device.name+' (np. AA:BB:CC:DD:EE:FF). Adres pozostaje w przeglądarce.')||null}});
+   if(link!==local){await cube.commands.disconnect();return}
+   local.cube=cube;
+   const lost=()=>{if(link===local)leave('Utracono połączenie z kostką. Połącz ponownie.')};
+   const watch=(stream,fn,onComplete)=>{if(stream&&link===local)local.subs.push(stream.subscribe({next:e=>{if(link===local)fn(e)},error:lost,complete:onComplete}))};
+   openView('timer');
+   watch(cube.events.connection,e=>{if(e.type==='disconnected')lost()});
+   watch(cube.events.info,e=>{if(e.type==='battery'&&Number.isFinite(e.battery)){battery=' · '+e.battery+'%';draw()}});
+   watch(cube.events.moves,e=>{lastMove=e.move;draw()});
+   watch(cube.events.diagnostics,e=>{if(e.type==='gap'&&(armed||state==='running')){reset();toast('Brak części ruchów. Pomiar anulowany.')}});
+   watch(cube.events.state,e=>receive(e.pattern),lost);
+   if(link===local){draw();toast('Połączono z kostką')}
+  }catch(e){if(link===local)leave(e.name==='NotFoundError'?'Nie wybrano kostki.':'Połączenie nieudane. Sprawdź model, adres MAC i inne aplikacje Bluetooth.')}
+ }
+ function tap(){
+  if(editing||state!=='idle')return;
+  if(event!=='333'){$('event').value='333';$('event').onchange();return}
+  if(!link)return pair();
+  if(armed)reset();
+ }
+ smart={draw,cancel,leave,tap};
+ for(const b of buttons)b.onclick=pair;
+ $('cubeHelp').onclick=help;
+ $('cubeArm').onclick=()=>{prepare(true);draw()};
+ $('bleCancel').addEventListener('click',()=>{if(selected()&&state==='running')reset()});
+ draw();
+})();
