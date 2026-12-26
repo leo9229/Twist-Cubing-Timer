@@ -10,5 +10,12 @@
   },
   "observability": {
     "enabled": true
-  }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "twist-db",
+      "database_id": "29e29557-c66d-4f63-bd35-6ab5653f02b6"
+    }
+  ]
 }
