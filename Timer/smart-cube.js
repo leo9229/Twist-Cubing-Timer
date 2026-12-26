@@ -4,6 +4,7 @@
  const unavailable='Brak Web Bluetooth. Użyj Chrome na Androidzie, Windows lub macOS. Safari na iPadzie nie obsługuje tej funkcji natywnie.';
  let prefixes=[],trace=null,latest=null;
  let api,loading=false,link=null,pattern=null,target=null,targetText='',armed=false,custom=false,battery='',lastMove='',message='';
+ window.twistSmartConnected=()=>!!link?.cube;
  const selected=()=>opts.inputMode==='cube';
  const active=()=>selected()&&event==='333'&&$('timerView').classList.contains('active')&&!editing&&!document.querySelector('dialog[open]');
  function same(a,b){
