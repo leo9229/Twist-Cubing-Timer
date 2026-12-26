@@ -37,7 +37,7 @@ async function roomOp(db,b,me){
 async function twist(db,b,req){
  const op=b.op;
  if(op==='create'){
-  ensure(typeof b.name==='string'&&/^[\\p{L}\\p{N}_. -]{2,24}$/u.test(b.name.trim()),'Wybierz pseudonim (2–24 znaki).');
+  ensure(typeof b.name==='string'&&/^[\p{L}\p{N}_. -]{2,24}$/u.test(b.name.trim()),'Wybierz pseudonim (2–24 znaki).');
   const key=random(32),uid=crypto.randomUUID(),name=b.name.trim();
   await db.prepare('INSERT INTO twist_accounts(uid,credential,nickname,snapshot) VALUES(?,?,?,?)').bind(uid,await hash(key),name,JSON.stringify({sessions:[],solves:[]})).run();
   return {uid,key,name};
