@@ -1,6 +1,34 @@
 window.club=(()=>{
  const account=$('account'),rooms=$('rooms'),msg=m=>$('netStatus').textContent=m;
  let user=load('twist-account',null),room=null,busy=false,pending=load('twist-pending',null);
+ let queueMode=null,queueBusy=false;
+ async function battle(op,mode){
+  const res=await fetch('/.netlify/functions/battle',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+user.key},body:JSON.stringify({op,mode}),cache:'no-store',signal:AbortSignal.timeout(20000)});
+  const data=await res.json();if(!res.ok||data.error)throw Error(data.error||'Błąd wyszukiwania.');return data;
+ }
+ async function updateQueue(data){
+  if(data.state==='matched'&&data.code){
+   queueMode=null;
+   const joined=await call('poll',{code:data.code});
+   remember(joined);msg('Znaleziono przeciwnika!');
+  }else if(data.state==='waiting'){queueMode=data.mode;renderRoom();msg('Szukamy przeciwnika…')}
+  else{queueMode=null;renderRoom()}
+ }
+ async function quickMatch(mode){
+  if(queueBusy||busy)return;
+  queueBusy=true;
+  try{
+   if(mode==='smart'&&!(window.smart?.connected?.()||window.smart?.isConnected?.())){
+    // Device APIs vary; do not claim the Smart Cube is verified at matchmaking time.
+    msg('Tryb Smart Cube wymaga podłączonej kostki przed pomiarem.');
+   }
+   await updateQueue(await battle('join',mode));
+  }catch(e){say(e.message)}finally{queueBusy=false}
+ }
+ async function cancelMatch(){
+  if(queueBusy)return;queueBusy=true;
+  try{await updateQueue(await battle('cancel'))}catch(e){say(e.message)}finally{queueBusy=false}
+ }
  const active=()=>$('clubView').classList.contains('active');
  function openAccount(){
   const dialog=$('modal'),body=$('modalBody');
@@ -67,7 +95,10 @@ window.club=(()=>{
  function renderRoom(){
   if(!user)return;
   if(!room){
-   rooms.innerHTML='<h2>Battle · prywatny pokój</h2><p class="small muted">Tylko osoby z kodem zobaczą pseudonimy i wyniki rozegranych rund. Kod wygasa po 7 dniach. Podawaj znajomym wyłącznie kod pokoju.</p><div class="row2">'+button('duel','Pojedynek 1 na 1',true)+button('group','Pokój do 12 osób')+'</div><div class="row2"><input id="invite" placeholder="Kod pokoju" aria-label="Kod pokoju" maxlength="18">'+button('join','Dołącz')+'</div>';
+   rooms.innerHTML='<h2>Battle · szybki pojedynek</h2><p class="small muted">Automatyczne dobieranie graczy 1v1 · 3×3. Wybierz kategorię:</p><div class="row2">'+(queueMode?'<strong>Szukamy przeciwnika · '+(queueMode==='smart'?'Smart Cube':'Zwykła kostka')+'</strong>'+button('cancelMatch','Anuluj') :button('quickRegular','Bez Smart Cube',true)+button('quickSmart','Smart Cube'))+'</div><h3>Prywatny pokój</h3>'<p class="small muted">Tylko osoby z kodem zobaczą pseudonimy i wyniki rozegranych rund. Kod wygasa po 7 dniach. Podawaj znajomym wyłącznie kod pokoju.</p><div class="row2">'+button('duel','Pojedynek 1 na 1',true)+button('group','Pokój do 12 osób')+'</div><div class="row2"><input id="invite" placeholder="Kod pokoju" aria-label="Kod pokoju" maxlength="18">'+button('join','Dołącz')+'</div>';
+   if($('quickRegular'))$('quickRegular').onclick=()=>quickMatch('regular');
+   if($('quickSmart'))$('quickSmart').onclick=()=>quickMatch('smart');
+   if($('cancelMatch'))$('cancelMatch').onclick=cancelMatch;
    for(const k of ['duel','group'])$(k).onclick=()=>run(async()=>remember(await call('room',{duel:k==='duel'})));
    $('join').onclick=()=>run(async()=>remember(await call('join',{code:$('invite').value.trim().toLowerCase()})));return
   }
@@ -79,6 +110,12 @@ window.club=(()=>{
   if($('next'))$('next').onclick=()=>run(async()=>remember(await call('next',{code:r.code,round:r.n})));
   $('leave').onclick=()=>run(async()=>{if(T.playing())return msg('Najpierw zakończ trening.');await call('leave',{code:r.code});remember(null)})
  }
+ setInterval(async()=>{
+  if(!user||!active()||document.hidden||queueBusy||busy||room)return;
+  queueBusy=true;
+  try{const data=await battle('status');if(data.state==='matched'||data.state==='waiting'||queueMode)await updateQueue(data)}
+  catch(e){say(e.message)}finally{queueBusy=false}
+ },5000);
  setInterval(async()=>{if(!room||busy||!active()||document.hidden)return;let r=room;try{const next=await call('poll',{code:r.code});if(room===r&&!busy&&JSON.stringify(next)!==JSON.stringify(r)){room=next;renderRoom()}}catch(e){msg(e.message);if(/wygasł|Dołącz/.test(e.message))remember(null)}},5000);
  return {render,openAccount}
 })();
