@@ -121,5 +121,6 @@ window.club=(()=>{
   catch(e){say(e.message)}finally{queueBusy=false}
  },5000);
  setInterval(async()=>{if(!room||busy||!active()||document.hidden)return;let r=room;try{const next=await call('poll',{code:r.code});if(room===r&&!busy&&JSON.stringify(next)!==JSON.stringify(r)){room=next;renderRoom();if(next.ranked&&next.done)call('rating').then(d=>{elo=d.elo;renderRoom()}).catch(()=>{})}}catch(e){msg(e.message);if(/wygasł|Dołącz/.test(e.message))remember(null)}},5000);
+ window.addEventListener('twist-smart-change',()=>{if(user&&!room)renderRoom()});
  return {render,openAccount}
 })();
