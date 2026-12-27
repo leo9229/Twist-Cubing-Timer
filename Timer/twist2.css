@@ -418,3 +418,6 @@ body.editing.screenPreset .edit-banner{
 body.editing.screenPreset .edit-banner .inline{justify-content:center;flex-wrap:wrap}
 #lockedNotice strong{font-size:20px}
 #lockedMessage{margin-top:6px;color:#e3e5f4}
+
+/* Separate the language and tutorial controls from the settings cards. */
+.settings-help-actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:22px;margin-bottom:8px}
