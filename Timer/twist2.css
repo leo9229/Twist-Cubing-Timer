@@ -401,3 +401,12 @@ body.editing #board .resize-corner::after{
  width:calc(var(--tile-radius) - 7px);height:calc(var(--tile-radius) - 7px);
  border-radius:0 0 100% 0;border-width:0 3px 3px 0;pointer-events:none
 }
+
+body.editing.screenPreset #board,body.editing.screenPreset #editorGuide,body.editing.screenPreset #libraryPicker{display:none!important}
+body.editing.screenPreset .edit-banner{
+ position:static;flex-direction:column;text-align:center;gap:20px;
+ max-width:540px;margin:12vh auto 0;padding:24px 14px;border-radius:22px
+}
+body.editing.screenPreset .edit-banner .inline{justify-content:center;flex-wrap:wrap}
+#lockedNotice strong{font-size:20px}
+#lockedMessage{margin-top:6px;color:#e3e5f4}
