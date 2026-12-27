@@ -72,18 +72,20 @@ window.T=(()=>{
   return name.includes(q)||normalizeCase(item.alg).includes(q)||
    (item.group==='PLL'&&['U','A','J','R','G','N'].some(l=>q===l+'PERM'&&name.startsWith(l)));
  }
+ // Training orientation: yellow up, green front (half turn around the F/B axis).
+ const trainingPalette=Object.fromEntries(Object.entries({U:'D',D:'U',L:'R',R:'L'}).map(([a,b])=>[FACES[a][3],FACES[b][3]]));
  function diagram({alg,group}){
   const stickers=scrambled(3,inv(alg)),colours=Object.keys(FACES);
   const a=[];
   for(const {p,n,color} of stickers){
    const f=colours.find(k=>dot(n,FACES[k][0])===1);
    const [,right,down]=FACES[f];
-   a['URFDLB'.indexOf(f)*9+4+dot(p,right)/2+3*dot(p,down)/2]=colours.find(k=>FACES[k][3]===color);
+   a['URFDLB'.indexOf(f)*9+4+dot(p,right)/2+3*dot(p,down)/2]=colours.find(k=>FACES[k][3]===(trainingPalette[color]??color));
   }
   if(group==='F2L')return renderCube(a.join(''));
   let svg='<svg viewBox="0 0 84 84" aria-hidden="true">';
   function tile(i,x,y,w=18,h=18){
-   const fill=group==='OLL'&&a[i]!=='U'?'#475569':FACES[a[i]][3];
+   const fill=group==='OLL'&&a[i]!=='D'?'#475569':FACES[a[i]][3];
    svg+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="2" fill="'+fill+'" stroke="#101827" stroke-width=".8"/>';
   }
   for(let i=0;i<9;i++)tile(i,13+i%3*20,13+Math.floor(i/3)*20);
@@ -104,7 +106,7 @@ window.T=(()=>{
  }
  function showCase(){
   const entry=current();
-  $('caseVisual').innerHTML=cubeSVG(3,inv(entry.alg));$('algorithm').textContent=entry.alg;$('answer').open=true;
+  $('caseVisual').innerHTML=cubeSVG(3,inv(entry.alg),trainingPalette);$('algorithm').textContent=entry.alg;$('answer').open=true;
   const a=solves.filter(s=>s.drill===entry.key),best=Math.min(...a.map(val));
   $('caseStats').textContent=entry.name+' · '+(english()?'Attempts: ':'Próby: ')+a.length+(english()?' · Best: ':' · Najlepszy czas: ')+(isFinite(best)?fmt(best):'—');
   grid.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed','false');
