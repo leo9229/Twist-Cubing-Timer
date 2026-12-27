@@ -258,9 +258,13 @@ for(const [k,v] of Object.entries(WIDGETS)){let el=document.createElement('artic
 function applyLayout(){
  document.body.classList.toggle('screenTheme',layout.mode==='screen');
  document.querySelectorAll('[data-preset]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.preset===layout.mode)));
- document.body.classList.toggle('screenPreset',JSON.stringify(layout)===JSON.stringify(preset()));
+ // The full-screen presentation belongs to the layout, even after resizing or reloading.
+ const bigTimer=layout.mode==='screen'&&!editing;
+ document.body.classList.toggle('screenPreset',layout.mode==='screen');
  $('board').classList.toggle('solveLayout',JSON.stringify(layout)===JSON.stringify(preset('solves')));
- for(const k of layout.order){const el=widgetEls[k],c=layout.config[k];el.hidden=!c.visible;sizeWidget(el,c);el.classList.toggle('selected',editing&&selectedWidget===k);$('board').append(el)}const sc=layout.config; $('display').style.fontSize=`calc(clamp(65px, ${innerWidth<651?19:10.5}vw, 142px) * ${sc.timer.scale/100})`;if(document.body.classList.contains('solving'))$('display').style.removeProperty('font-size');$('scramble').style.fontSize=`calc(clamp(16px, ${innerWidth<651?4.1:2.2}vw, 24px) * ${sc.scramble.scale/100})`;$('cubePreview').style.zoom=sc.preview.scale/100;$('stats').style.zoom=sc.stats.scale/100; $('recent').style.zoom=sc.list.scale/100}
+ const primary=['scramble','timer','stats','preview'];
+ const order=bigTimer?[...primary,...layout.order.filter(k=>!primary.includes(k))]:layout.order;
+ for(const k of order){const el=widgetEls[k],c=layout.config[k];el.hidden=!c.visible;sizeWidget(el,bigTimer&&primary.includes(k)?{...c,sized:false}:c);el.classList.toggle('selected',editing&&selectedWidget===k);$('board').append(el)}const sc=layout.config; $('display').style.fontSize=`calc(clamp(65px, ${innerWidth<651?19:10.5}vw, 142px) * ${sc.timer.scale/100})`;if(document.body.classList.contains('solving'))$('display').style.removeProperty('font-size');$('scramble').style.fontSize=`calc(clamp(16px, ${innerWidth<651?4.1:2.2}vw, 24px) * ${sc.scramble.scale/100})`;$('cubePreview').style.zoom=sc.preview.scale/100;$('stats').style.zoom=sc.stats.scale/100; $('recent').style.zoom=sc.list.scale/100}
 function selectWidget(k){selectedWidget=k;for(const [key,el] of Object.entries(widgetEls))el.classList.toggle('selected',editing&&key===k);renderEditor()}
 function moveWidget(k,d){const i=layout.order.indexOf(k);let j=i+d;while(j>=0&&j<layout.order.length&&!layout.config[layout.order[j]].visible)j+=d;if(j<0||j>=layout.order.length)return;layout.order.splice(i,1);layout.order.splice(j,0,k);selectedWidget=k;applyLayout();renderEditor()}
 const editPopup=$('widgetDialog');
