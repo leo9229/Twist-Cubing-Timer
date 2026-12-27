@@ -187,12 +187,12 @@ body:not(.practice,.editing,.zen,.solving) .solveLayout{gap:9px}
 @font-face{font-family:TwistSeven;src:url('./twist-seven.ttf') format('truetype');font-display:swap}
 .screenOnly,#stats>.stat:first-child{display:none!important}
 /* Size only the wallpaper for the largest viewport so hiding browser bars cannot rescale the image. */
-body.screenTheme:not(.practice,.zen):has(#timerView.active #mission[hidden]):not(.wallpaper){background-color:#26273e}
-body.screenTheme:not(.practice,.zen):has(#timerView.active #mission[hidden]):not(.wallpaper)::before{
+body:not(.practice,.zen):has(#timerView.active #mission[hidden]):not(.wallpaper){background-color:#26273e}
+body:not(.practice,.zen):has(#timerView.active #mission[hidden]):not(.wallpaper)::before{
  content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;
  background:linear-gradient(#10142f88,#1b1b404a 45%,#101124bd),url('./dusk.webp') center center/cover no-repeat;
 }
-body.wallpaper::before,body.screenTheme:not(.practice,.zen):has(#timerView.active #mission[hidden]):not(.wallpaper)::before{bottom:auto;height:100vh;height:100lvh}
+body.wallpaper::before,body:not(.practice,.zen):has(#timerView.active #mission[hidden]):not(.wallpaper)::before{bottom:auto;height:100vh;height:100lvh}
 body.wallpaper::before{height:calc(100vh + 4 * var(--soft,0px));height:calc(100lvh + 4 * var(--soft,0px))}
 body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) .app{max-width:none;min-height:100svh;min-height:100dvh;padding:14px max(24px,env(safe-area-inset-left)) max(20px,env(safe-area-inset-bottom));display:flex;flex-direction:column;color:#fff;--muted:#e0e2f0;--text:#fff;--panel:#171929;--panel2:#28293b;--line:#ffffff33;color-scheme:dark}
 body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) .header{border:0;padding:0;margin:0 0 8px;z-index:15}
@@ -347,3 +347,21 @@ body.editing #board .widget .edit-tools .pencil{position:relative;z-index:20}
 body.screenTheme.editing:not(.practice,.zen) #board .widget{background:#10132b42;backdrop-filter:none}
 body.screenTheme.editing .edit-banner{background:#11132cc9;border-color:#ffffff40;color:white}
 body.screenTheme.editing .edit-banner .small{color:#e3e5f4}
+
+/* Timer layouts share the wallpaper. Editor outlines remain as drag targets. */
+#widgetDialog #widgetTile{width:24px;height:24px;margin:0;accent-color:var(--accent);cursor:pointer}
+body:not(.practice,.zen,.solving) #timerView.active:has(#mission[hidden]) #board .widget{
+ --text:#fff;--muted:#e5e8fa;--panel2:#161b34bc;--line:#ffffff38;color:var(--text)
+}
+body:not(.practice,.zen,.solving) #timerView.active:has(#mission[hidden]) #board .widget:not(.hasTile){
+ background:none!important;box-shadow:none;border-color:transparent;backdrop-filter:none;text-shadow:0 1px 5px #090e27aa
+}
+body:not(.practice,.zen,.solving) #timerView.active:has(#mission[hidden]) #board .widget.hasTile{
+ background:color-mix(in srgb,#10152d var(--surface,75%),transparent)!important;
+ border:1px solid #ffffff36;box-shadow:0 5px 20px #080c2026;backdrop-filter:blur(12px);border-radius:20px
+}
+body:not(.practice,.zen,.solving) #timerView.active:has(#mission[hidden]) #board .widget #stats,
+body:not(.practice,.zen,.solving) #timerView.active:has(#mission[hidden]) #board .widget #stats .stat{
+ background:none;border-color:transparent;box-shadow:none;backdrop-filter:none
+}
+body.screenPreset.screenCubeOpen:not(.editing,.practice,.zen) #timerView.active #board .widget[data-key=preview]:not(.hasTile){background:#151928ed!important}
