@@ -186,7 +186,14 @@ body:not(.practice,.editing,.zen,.solving) .solveLayout{gap:9px}
 
 @font-face{font-family:TwistSeven;src:url('./twist-seven.ttf') format('truetype');font-display:swap}
 .screenOnly,#stats>.stat:first-child{display:none!important}
-body.screenTheme:not(.practice,.zen):has(#timerView.active #mission[hidden]):not(.wallpaper){background-color:#26273e;background-image:linear-gradient(#10142f88,#1b1b404a 45%,#101124bd),url('./dusk.webp');background-size:cover;background-position:center;background-attachment:fixed}
+/* Keep the same crop in the timer and its scrolling editor on iPad. */
+body.screenTheme:not(.practice,.zen):has(#timerView.active #mission[hidden]):not(.wallpaper){background-color:#26273e}
+body.screenTheme:not(.practice,.zen):has(#timerView.active #mission[hidden]):not(.wallpaper)::before{
+ content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;
+ background:linear-gradient(#10142f88,#1b1b404a 45%,#101124bd),url('./dusk.webp') center center/cover no-repeat;
+}
+body.wallpaper::before,body.screenTheme:not(.practice,.zen):has(#timerView.active #mission[hidden]):not(.wallpaper)::before{bottom:auto;height:100vh;height:100dvh}
+body.wallpaper::before{height:calc(100vh + 4 * var(--soft,0px));height:calc(100dvh + 4 * var(--soft,0px))}
 body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) .app{max-width:none;min-height:100svh;min-height:100dvh;padding:14px max(24px,env(safe-area-inset-left)) max(20px,env(safe-area-inset-bottom));display:flex;flex-direction:column;color:#fff;--muted:#e0e2f0;--text:#fff;--panel:#171929;--panel2:#28293b;--line:#ffffff33;color-scheme:dark}
 body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) .header{border:0;padding:0;margin:0 0 8px;z-index:15}
 body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) :is(.header-tools,.timer-controls) .btn,body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #board .icon-btn{background:#12162c55;backdrop-filter:blur(12px);border:1px solid #ffffff25;color:#fff;border-radius:20px;min-height:34px;padding:5px 13px;font-size:13px}
@@ -336,3 +343,7 @@ body.editing #board .widget .edit-tools .pencil:is(:hover,:focus-visible){backgr
 #widgetWidth{min-width:100px}
 @media(max-width:600px){.editing .edit-banner .inline{width:100%;justify-content:space-between;gap:4px}.editing .edit-banner .inline .btn{font-size:11px;padding:7px}}
 body.editing #board .widget .edit-tools .pencil{position:relative;z-index:20}
+
+body.screenTheme.editing:not(.practice,.zen) #board .widget{background:#10132b42;backdrop-filter:none}
+body.screenTheme.editing .edit-banner{background:#11132cc9;border-color:#ffffff40;color:white}
+body.screenTheme.editing .edit-banner .small{color:#e3e5f4}
