@@ -58,7 +58,20 @@ window.T=(()=>{
  const english=()=>document.documentElement.lang==='en';
  let entries=[];
  const current=()=>entries[+picker.value];
- const caseKey=()=>current().name;
+ const ollNames='Runway|Zamboni|Anti-Pinwheel|Pinwheel|Lefty Square|Righty Square|Lightning|Reverse Lightning|Kite|Anti-Kite|Downstairs|Upstairs|Gun|Anti-Gun|Squeegee|Anti-Squeegee|Slash|Crown|Bunny|Checkers|Double Sune|Pi|Headlights|Chameleon|Bowtie|Anti-Sune|Sune|Stealth|Spotted Chameleon|Anti-Spotted Chameleon|Couch|Anti-Couch|Key|City|Fish Salad|Wario|Mounted Fish|Mario|Fung|Anti-Fung|Awkward Fish|Lefty Awkward Fish|Anti-P|P|T|C Headlights|Anti-Breakneck|Breakneck|Right Back Squeezy|Right Front Squeezy|Bottlecap|Rice Cooker|Frying Pan|Anti-Frying Pan|Highway|Streetlights|Mummy'.split('|');
+ function drillName(group,id){
+  if(group==='PLL')return id+' Perm';
+  if(group==='OLL')return ollNames[id-1]+' · OLL '+id;
+  if(group==='ZBLL')return 'ZBLL '+id;
+  const type=id<=4?'Easy':id<=8?'Reposition Edge':id<=14?'Reposition Both':id<=18?'Split Pair':id<=22?'Pair Must Split':id<=24?'Special':id<=30?'Corner in Slot':id<=36?'Edge in Slot':'Both in Slot';
+  return type+' · F2L '+id;
+ }
+ const normalizeCase=s=>s.toUpperCase().replaceAll('’',"'").replace(/[\s·-]/g,'');
+ function matchesCase(item,q){
+  const name=normalizeCase(item.name);
+  return name.includes(q)||normalizeCase(item.alg).includes(q)||
+   (item.group==='PLL'&&['U','A','J','R','G','N'].some(l=>q===l+'PERM'&&name.startsWith(l)));
+ }
  function diagram({alg,group}){
   const stickers=scrambled(3,inv(alg)),colours=Object.keys(FACES);
   const a=[];
@@ -83,47 +96,51 @@ window.T=(()=>{
  }
  function labels(){
   const en=english();
-  filter.placeholder=en?'Case number or moves':'Numer lub ruchy';
+  filter.placeholder=en?'Name or moves':'Nazwa lub ruchy';
   filter.setAttribute('aria-label',filter.placeholder);
   $('randomCase').textContent=en?'Random':'Losuj';
   picker.setAttribute('aria-label',en?'Case':'Przypadek');
   $('algCount').textContent=family.value+' · '+(grid.children.length?grid.children.length:(en?'No matches':'Brak wyników'))+(family.value==='ZBLL'&&!filter.value?' (472 + 21 PLL)':'');
  }
- function showCase(reveal=false){
+ function showCase(){
   const entry=current();
-  $('caseVisual').innerHTML=cubeSVG(3,inv(entry.alg));$('algorithm').textContent=entry.alg;$('answer').open=false;
-  const a=solves.filter(s=>s.drill===caseKey()),best=Math.min(...a.map(val));
+  $('caseVisual').innerHTML=cubeSVG(3,inv(entry.alg));$('algorithm').textContent=entry.alg;$('answer').open=true;
+  const a=solves.filter(s=>s.drill===entry.key),best=Math.min(...a.map(val));
   $('caseStats').textContent=entry.name+' · '+(english()?'Attempts: ':'Próby: ')+a.length+(english()?' · Best: ':' · Najlepszy czas: ')+(isFinite(best)?fmt(best):'—');
   grid.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed','false');
   const card=grid.querySelector('[data-case="'+picker.value+'"]');
   card?.setAttribute('aria-pressed','true');
-  if(reveal&&card)grid.scrollTop=card.offsetTop;
+
  }
  function listCases(){
-  const query=filter.value.trim().toUpperCase().replaceAll('’',"'").replace(/\s/g,'');
+  const query=normalizeCase(filter.value);
   const nodes=document.createDocumentFragment();
   for(const [i,item] of entries.entries()){
-   if(query&&!item.name.replace(' ','').includes(query)&&!item.alg.replaceAll(' ','').includes(query))continue;
+   if(query&&!matchesCase(item,query))continue;
    const card=document.createElement('button');
    card.type='button';card.dataset.case=i;card.setAttribute('aria-pressed',String(i===+picker.value));
    card.innerHTML='<span class="algThumb">'+(item.svg??=diagram(item))+'</span><span><b>'+item.name+'</b><span class="algMoves">'+esc(item.alg)+'</span></span>';
    nodes.append(card);
   }
-  grid.replaceChildren(nodes);grid.scrollTop=0;labels();
+  grid.replaceChildren(nodes);labels();
  }
  function chooseCase(){
   if(filter.value){filter.value='';listCases()}
-  showCase(true);
+  showCase();
  }
  grid.onclick=e=>{
   const card=e.target.closest('button[data-case]');if(!card)return;
   picker.value=card.dataset.case;showCase();
   $('doCase').focus({preventScroll:true});
-  if($('doCase').getBoundingClientRect().top<0)$('doCase').scrollIntoView({block:'center'});
+  $('algTrainer').scrollIntoView({block:'start'});
  };
  filter.oninput=listCases;
  family.onchange=()=>{
-  entries=(family.value==='ZBLL'?['ZBLL','PLL']:[family.value]).flatMap(group=>drills[group].map((alg,i)=>({alg,group,name:group+' '+(i+1)})));
+  entries=(family.value==='ZBLL'?['ZBLL','PLL']:[family.value]).flatMap(group=>
+   drills[group].map((alg,i)=>{
+    const id=drillIds[group][i];
+    return {alg,group,id,key:group+' '+(i+1),name:drillName(group,id)};
+   }).sort((a,b)=>String(a.id).localeCompare(String(b.id),'en',{numeric:true})));
   picker.replaceChildren(...entries.map((item,i)=>new Option(item.name,i)));
   filter.value='';listCases();showCase();
  };
@@ -163,9 +180,9 @@ window.T=(()=>{
   if(j.kind==='round'){j.old=opts.inspect;store('twist-round-active',j.old);opts.inspect=true;lastRound=id();store('twist-round',lastRound)}
   request++;job=j;openView('timer');reset();setScramble(j.alg,'custom');controls()
  }
- $('doCase').onclick=()=>begin({kind:'drill',label:caseKey(),alg:inv($('algorithm').textContent)});
+ $('doCase').onclick=()=>begin({kind:'drill',label:current().name,key:current().key,alg:inv($('algorithm').textContent)});
  $('doRound').onclick=()=>begin({kind:'round',label:'Runda 3×3',count:0,alg:fallbackScramble('333')});
- function capture(s){if(job?.kind==='room')s.note='Runda online';if(job?.kind==='drill')s.drill=job.label;if(job?.kind==='round')s.round=lastRound}
+ function capture(s){if(job?.kind==='room')s.note='Runda online';if(job?.kind==='drill')s.drill=job.key;if(job?.kind==='round')s.round=lastRound}
  function after(s){
   if(opts.celebrate!==false&&isFinite(val(s))&&!mine().some(v=>v!==s&&val(v)<=val(s))){
    const el=$('record');el.textContent='✦ Rekord sesji · '+txt(s);el.classList.remove('showPB');void el.offsetWidth;el.classList.add('showPB')
