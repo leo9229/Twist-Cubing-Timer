@@ -382,3 +382,22 @@ html.timerFullscreen .header .header-tools #fullScreen{
   html.timerFullscreen body .app .header{padding-top:max(22px,env(safe-area-inset-top))!important;padding-left:68px!important}
  }
 }
+
+/* Keep widget headings available to screen readers without reserving a title row. */
+#board .widget-head>h2{
+ position:absolute;width:1px;height:1px;padding:0;margin:-1px;
+ overflow:hidden;clip-path:inset(50%);white-space:nowrap
+}
+#board .widget-head{justify-content:flex-end}
+#board .widget-head:has(>h2:only-child){position:absolute;min-height:0;padding:0;width:0;height:0}
+body.editing #board .widget{--tile-radius:24px;border-radius:var(--tile-radius)}
+body.editing #board .widget.hasTile{--tile-radius:20px}
+body.editing #board .resize-corner{
+ right:0;bottom:0;width:40px;height:40px;
+ border-bottom-right-radius:calc(var(--tile-radius) - 1px)
+}
+body.editing #board .resize-corner::after{
+ right:6px;bottom:6px;box-sizing:border-box;
+ width:calc(var(--tile-radius) - 7px);height:calc(var(--tile-radius) - 7px);
+ border-radius:0 0 100% 0;border-width:0 3px 3px 0;pointer-events:none
+}
