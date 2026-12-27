@@ -20,3 +20,5 @@ jobs:
         run: find Timer worker netlify/functions tests -type f \( -name '*.js' -o -name '*.mjs' \) -print0 | xargs -0 -n1 node --check
       - name: Check Battle contracts
         run: node tests/battle-contract.mjs
+      - name: Check manual phase timing
+        run: node tests/phase-splits.mjs
