@@ -43,3 +43,18 @@ body:not(.wallpaper) .widget{background:color-mix(in srgb,var(--panel) var(--sur
 body.hasCube.solving:not(.zen) #cubeBar{display:block!important;visibility:visible;position:fixed;bottom:15px;right:15px;z-index:49;margin:0;padding:0;border:0;background:transparent;box-shadow:none}
 body.hasCube.solving #cubeBar>:not(#liveCube){display:none}
 @media(max-height:500px){body.hasCube.solving #liveCube{width:64px}}
+
+#algTrainer{order:-1}
+.algSelected,.algTools{display:flex;align-items:center;gap:16px;margin:14px 0}
+.algSelected #caseVisual{width:32%;height:auto;margin:0;max-width:245px}
+.algSelected>div+div{flex:1;min-width:0}
+.algTools{justify-content:space-between;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:16px}
+#algFilter{width:min(100%,235px)}
+#algGrid{position:relative;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,305px),1fr));gap:10px;max-height:62vh;overflow:auto;padding:3px;scrollbar-color:var(--line) transparent}
+#algGrid button{display:flex;align-items:center;text-align:left;gap:14px;padding:14px;color:var(--text);background:transparent;border:1px solid var(--line);border-radius:16px;cursor:pointer;font:inherit;min-width:0}
+#algGrid button:hover,#algGrid button[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent)}
+#algGrid button[aria-pressed=true] b{color:var(--accent)}
+.algThumb{flex:0 0 84px}
+.algThumb svg{display:block;width:100%}
+.algMoves{display:block;font:500 14px/1.55 ui-monospace,monospace;margin-top:5px;white-space:normal}
+@media(max-width:550px){#algFilter{width:100%}.algSelected{gap:9px}.algSelected #caseVisual{width:37%}#algGrid button{padding:10px;gap:10px}.algThumb{flex-basis:76px}#algTrainer .row2{flex-wrap:wrap}}

@@ -53,15 +53,83 @@ window.T=(()=>{
  $('dateA').onchange=$('dateB').onchange=()=>{if($('dateA').value&&$('dateB').value&&$('dateA').value>$('dateB').value)return dates($('dateB').value,$('dateA').value);renderAnalysis()};
  $('month').onclick=()=>dates(day(new Date(),-29),day());$('allDates').onclick=()=>dates('','');$('calendar').onclick=e=>{if(e.target.dataset.day)dates(e.target.dataset.day,e.target.dataset.day)};
  const inv=alg=>alg.split(' ').reverse().map(x=>x.endsWith('2')?x:x.endsWith("'")?x.slice(0,-1):x+"'").join(' ');
- const caseKey=()=>$('family').value+' '+(+$('caseNo').value+1);
- function showCase(){
-  const alg=drills[$('family').value][+$('caseNo').value];$('caseVisual').innerHTML=cubeSVG(3,inv(alg));$('algorithm').textContent=alg;$('answer').open=false;
-  const a=solves.filter(s=>s.drill===caseKey()),best=Math.min(...a.map(val));
-  $('caseStats').textContent='Próby: '+a.length+' · Najlepszy czas: '+(isFinite(best)?fmt(best):'—')
+ const faces='URFDLB';
+ const family=$('family'),picker=$('caseNo'),grid=$('algGrid'),filter=$('algFilter');
+ const english=()=>document.documentElement.lang==='en';
+ let entries=[];
+ const current=()=>entries[+picker.value];
+ const caseKey=()=>current().name;
+ function diagram({alg,group}){
+  const stickers=scrambled(3,inv(alg)),colours=Object.keys(FACES);
+  const a=[];
+  for(const {p,n,color} of stickers){
+   const f=colours.find(k=>dot(n,FACES[k][0])===1);
+   const [,right,down]=FACES[f];
+   a['URFDLB'.indexOf(f)*9+4+dot(p,right)/2+3*dot(p,down)/2]=colours.find(k=>FACES[k][3]===color);
+  }
+  if(group==='F2L')return renderCube(a.join(''));
+  let svg='<svg viewBox="0 0 84 84" aria-hidden="true">';
+  function tile(i,x,y,w=18,h=18){
+   const fill=group==='OLL'&&a[i]!=='U'?'#475569':FACES[a[i]][3];
+   svg+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="2" fill="'+fill+'" stroke="#101827" stroke-width=".8"/>';
+  }
+  for(let i=0;i<9;i++)tile(i,13+i%3*20,13+Math.floor(i/3)*20);
+  for(let i=0;i<3;i++){
+   const pos=13+i*20;
+   tile(47-i,pos,2,18,8);tile(18+i,pos,74,18,8);
+   tile(38-i,2,pos,8);tile(9+i,74,pos,8,18);
+  }
+  return svg+'</svg>';
  }
- $('family').onchange=()=>{$('caseNo').innerHTML=drills[$('family').value].map((_,i)=>'<option value="'+i+'">Przypadek '+(i+1)+'</option>').join('');showCase()};
- $('caseNo').onchange=showCase;$('family').onchange();
- $('randomCase').onclick=()=>{$('caseNo').selectedIndex=Math.floor(Math.random()*$('caseNo').length);showCase()};
+ function labels(){
+  const en=english();
+  filter.placeholder=en?'Case number or moves':'Numer lub ruchy';
+  filter.setAttribute('aria-label',filter.placeholder);
+  $('randomCase').textContent=en?'Random':'Losuj';
+  picker.setAttribute('aria-label',en?'Case':'Przypadek');
+  $('algCount').textContent=family.value+' · '+(grid.children.length?grid.children.length:(en?'No matches':'Brak wyników'))+(family.value==='ZBLL'&&!filter.value?' (472 + 21 PLL)':'');
+ }
+ function showCase(reveal=false){
+  const entry=current();
+  $('caseVisual').innerHTML=cubeSVG(3,inv(entry.alg));$('algorithm').textContent=entry.alg;$('answer').open=false;
+  const a=solves.filter(s=>s.drill===caseKey()),best=Math.min(...a.map(val));
+  $('caseStats').textContent=entry.name+' · '+(english()?'Attempts: ':'Próby: ')+a.length+(english()?' · Best: ':' · Najlepszy czas: ')+(isFinite(best)?fmt(best):'—');
+  grid.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed','false');
+  const card=grid.querySelector('[data-case="'+picker.value+'"]');
+  card?.setAttribute('aria-pressed','true');
+  if(reveal&&card)grid.scrollTop=card.offsetTop;
+ }
+ function listCases(){
+  const query=filter.value.trim().toUpperCase().replaceAll('’',"'").replace(/\s/g,'');
+  const nodes=document.createDocumentFragment();
+  for(const [i,item] of entries.entries()){
+   if(query&&!item.name.replace(' ','').includes(query)&&!item.alg.replaceAll(' ','').includes(query))continue;
+   const card=document.createElement('button');
+   card.type='button';card.dataset.case=i;card.setAttribute('aria-pressed',String(i===+picker.value));
+   card.innerHTML='<span class="algThumb">'+(item.svg??=diagram(item))+'</span><span><b>'+item.name+'</b><span class="algMoves">'+esc(item.alg)+'</span></span>';
+   nodes.append(card);
+  }
+  grid.replaceChildren(nodes);grid.scrollTop=0;labels();
+ }
+ function chooseCase(){
+  if(filter.value){filter.value='';listCases()}
+  showCase(true);
+ }
+ grid.onclick=e=>{
+  const card=e.target.closest('button[data-case]');if(!card)return;
+  picker.value=card.dataset.case;showCase();
+  $('doCase').focus({preventScroll:true});
+  if($('doCase').getBoundingClientRect().top<0)$('doCase').scrollIntoView({block:'center'});
+ };
+ filter.oninput=listCases;
+ family.onchange=()=>{
+  entries=(family.value==='ZBLL'?['ZBLL','PLL']:[family.value]).flatMap(group=>drills[group].map((alg,i)=>({alg,group,name:group+' '+(i+1)})));
+  picker.replaceChildren(...entries.map((item,i)=>new Option(item.name,i)));
+  filter.value='';listCases();showCase();
+ };
+ picker.onchange=chooseCase;family.onchange();
+ $('randomCase').onclick=()=>{picker.selectedIndex=Math.floor(Math.random()*entries.length);chooseCase()};
+ new MutationObserver(()=>{labels();showCase()}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
  let job=null,lastRound=load('twist-round',null);
  function wca(a){
   const times=a.map(s=>val(s)<600000?Math.floor(val(s)/10)*10:Math.round(val(s)/1000)*1000).sort((a,b)=>a-b);
@@ -114,7 +182,7 @@ window.T=(()=>{
  function locked(t){if(job&&job.alg!==t){toast('Najpierw zakończ trening');return true}return false}
  function view(v){if(v==='training'){activity();showCase();roundInfo()}if(v==='club')window.club?.render();if(v==='settings')appearance();if(job)controls()}
  function refresh(){if($('trainingView').classList.contains('active'))view('training')}
- const faces='URFDLB';
+
  function valid(f){return typeof f==='string'&&/^[URFDLB]{54}$/.test(f)}
  function renderCube(f,yaw=.65,q=null){
   if(!valid(f))return '';
