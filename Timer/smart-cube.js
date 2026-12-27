@@ -7,6 +7,78 @@
  window.twistSmartConnected=()=>!!link?.cube;
  const selected=()=>opts.inputMode==='cube';
  const active=()=>selected()&&event==='333'&&$('timerView').classList.contains('active')&&!editing&&!document.querySelector('dialog[open]');
+ // Orientation is display-only. Never route sensor frames through receive().
+ const toggle=document.createElement('input'),label=document.createElement('label');
+ const title=document.createElement('span'),note=document.createElement('small');
+ const center=document.createElement('button');
+ toggle.type='checkbox';toggle.id='cubeGyro';toggle.checked=localStorage.getItem('twist-gyro')!=='off';
+ label.className='inline';label.append(toggle,title);
+ $('cubeSettings').append(label,note);
+ center.id='gyroCenter';center.className='btn';center.type='button';
+ $('cubeFeedback').after(center);
+ let base=null,last=null,frame=0,mode='idle';
+ function gyroUI(){
+  const en=document.documentElement.lang==='en';
+  title.textContent=en?'Gyroscope · 3D view':'Żyroskop · widok 3D';
+  center.textContent=en?'Recenter 3D':'Wycentruj 3D';
+  center.hidden=!last||!toggle.checked;
+  center.style.display=center.hidden?'none':'';
+  note.textContent=!toggle.checked?(en?'Off':'Wyłączony'):({
+   idle:en?'Connect a cube to check support.':'Połącz kostkę, aby sprawdzić obsługę.',
+   waiting:en?'Waiting for orientation data…':'Czekam na dane o położeniu…',
+   missing:en?'No orientation data. Fixed view.':'Brak danych z żyroskopu. Widok nieruchomy.',
+   active:en?'Following cube orientation.':'Widok reaguje na obrót kostki.'
+  })[mode];
+ }
+ new MutationObserver(gyroUI).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+ function resetGyro(next){
+  cancelAnimationFrame(frame);frame=0;base=last=null;mode=next;
+  window.T?.orient(null);gyroUI();
+ }
+ function sample(q){
+  if(!toggle.checked||!q)return;
+  const a=[q.w,q.x,q.y,q.z],len=Math.hypot(...a);
+  if(!a.every(Number.isFinite)||len<.001)return;
+  last=a.map(v=>v/len);
+  if(!base){base=last;mode='active';gyroUI()}
+  if(frame)return;
+  frame=requestAnimationFrame(()=>{
+   frame=0;
+   // Inverse of the centered pose times the current unit quaternion.
+   const [a,b,c,d]=base,[w,x,y,z]=last;
+   window.T?.orient([a*w+b*x+c*y+d*z,a*x-b*w-c*z+d*y,a*y+b*z-c*w-d*x,a*z-b*y+c*x-d*w]);
+  });
+ }
+ center.onclick=()=>{base=last;window.T?.orient(null)};
+ function enableGyro(){
+  const local=link;
+  clearTimeout(local?.gyroTimeout);
+  if(!local?.cube||!toggle.checked)return resetGyro('idle');
+  const cube=local.cube;
+  if(!cube.events.orientation||cube.capabilities?.orientation===false)return resetGyro('missing');
+  resetGyro('waiting');
+  const missing=()=>{if(link===local&&!last)resetGyro('missing')};
+  local.gyroTimeout=setTimeout(missing,5000);
+  try{Promise.resolve(cube.commands.setGyro?.(true)).catch(missing)}catch{missing()}
+ }
+ function follow(local){
+  const stream=local.cube.events.orientation;
+  enableGyro();
+  if(!stream||local.cube.capabilities?.orientation===false)return;
+  const missing=()=>{if(link===local)resetGyro('missing')};
+  try{
+   local.subs.push(stream.subscribe({
+    next:e=>{if(link===local)sample(e?.quaternion)},
+    error:missing,
+    complete:missing
+   }));
+  }catch{missing()}
+ }
+ toggle.onchange=()=>{
+  localStorage.setItem('twist-gyro',toggle.checked?'on':'off');
+  enableGyro();
+ };
+ gyroUI();
  function same(a,b){
   return !!a&&!!b&&['CORNERS','EDGES','CENTERS'].every(k=>{
    const x=a.patternData[k],y=b.patternData[k];
@@ -91,7 +163,7 @@
  }
  function leave(reason=''){
   const prev=link;if(!prev)return;
-  link=null;window.dispatchEvent(new Event('twist-smart-change'));latest=null;window.T?.live(null);message=reason;cancel();pattern=null;battery=lastMove='';
+  clearTimeout(prev.gyroTimeout);link=null;resetGyro("idle");window.dispatchEvent(new Event('twist-smart-change'));latest=null;window.T?.live(null);message=reason;cancel();pattern=null;battery=lastMove='';
   prev.subs.forEach(s=>s.unsubscribe());prev.abort.abort();
   prev.cube?.commands.disconnect().catch(()=>{});
   if(state==='running'||inspectAt)reset();
@@ -117,6 +189,7 @@
    watch(cube.events.moves,e=>{lastMove=e.move;draw()});
    watch(cube.events.diagnostics,e=>{if(e.type==='gap'&&(armed||state==='running')){reset();toast('Brak części ruchów. Pomiar anulowany.')}});
    watch(cube.events.state,e=>receive(e.pattern,e.facelets),lost);
+   if(link===local)follow(local);
    if(link===local){draw();toast('Połączono z kostką')}
   }catch(e){if(link===local)leave(e.name==='NotFoundError'?'Nie wybrano kostki.':'Połączenie nieudane. Sprawdź model, adres MAC i inne aplikacje Bluetooth.')}
  }

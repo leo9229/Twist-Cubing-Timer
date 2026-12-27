@@ -1,6 +1,6 @@
 const PREFIX = 'twist-pwa-' + self.registration.scope + '-';
-const CACHE = PREFIX + 'twist2-layout-21';
-const ASSETS = ['./welcome-nav-v2.js','./smart-cube.js?v=elo4','./twist2.css','./twist2.js','./battle-elo-v4.js','./drills.js','./btcube-2.0.1.mjs','./timers-v1.js?modes=1','./index.html', './icon-180.png', './icon-192.png', './icon-512.png', './manifest.webmanifest'];
+const CACHE = PREFIX + 'twist2-gyro-22';
+const ASSETS = ['./welcome-nav-v2.js','./smart-cube.js?v=gyro1','./twist2.css','./twist2.js?v=gyro1','./battle-elo-v4.js','./drills.js','./btcube-2.0.1.mjs','./timers-v1.js?modes=1','./index.html', './icon-180.png', './icon-192.png', './icon-512.png', './manifest.webmanifest'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS.map(path => new Request(new URL(path, self.registration.scope), {cache:'reload'})))).then(() => self.skipWaiting()));
 });

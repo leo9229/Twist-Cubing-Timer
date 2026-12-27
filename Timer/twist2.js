@@ -116,19 +116,31 @@ window.T=(()=>{
  function refresh(){if($('trainingView').classList.contains('active'))view('training')}
  const faces='URFDLB';
  function valid(f){return typeof f==='string'&&/^[URFDLB]{54}$/.test(f)}
- function renderCube(f,yaw=.65){
+ function renderCube(f,yaw=.65,q=null){
   if(!valid(f))return '';
-  const c=Math.cos(yaw),s=Math.sin(yaw),pt=([x,y,z])=>[(x*c-z*s),.49*(x*s+z*c)-.87*y];
+  const c=Math.cos(yaw),s=Math.sin(yaw),pitch=.51,h=Math.sin(pitch),v=Math.cos(pitch);
+  const rotate=([a,b,d])=>{
+   if(!q)return [a,b,d];
+   const [w,x,y,z]=q,i=2*(y*d-z*b),j=2*(z*a-x*d),k=2*(x*b-y*a);
+   return [a+w*i+y*k-z*j,b+w*j+z*i-x*k,d+w*k+x*j-y*i];
+  };
+  const pt=([x,y,z])=>[x*c-z*s,h*(x*s+z*c)-v*y];
   let out='';
   for(let i=0;i<54;i++){
    const [n,r,d]=FACES[faces[Math.floor(i/9)]];
-   if(n[0]*s+.55*n[1]+n[2]*c<=0)continue;
-   const points=[[-.49,-.49],[.49,-.49],[.49,.49],[-.49,.49]].map(([u,v])=>pt(n.map((a,j)=>a*1.5+(i%3-1+u)*r[j]+(Math.floor(i%9/3)-1+v)*d[j])).map(x=>x.toFixed(3)).join(',')).join(' ');
+   const [x,y,z]=rotate(n);
+   if(v*(x*s+z*c)+h*y<=1e-6)continue;
+   const points=[[-.49,-.49],[.49,-.49],[.49,.49],[-.49,.49]].map(([u,v])=>pt(rotate(n.map((a,j)=>a*1.5+(i%3-1+u)*r[j]+(Math.floor(i%9/3)-1+v)*d[j]))).map(x=>x.toFixed(3)).join(',')).join(' ');
    out+='<polygon points="'+points+'" fill="'+FACES[f[i]][3]+'" stroke="#0b1019" stroke-width=".054" stroke-linejoin="round"/>'
   }
-  return '<svg viewBox="-2.55 -2.55 5.1 5.1" role="img" aria-label="Stan kostki 3D">'+out+'</svg>'
+  return '<svg viewBox="-2.65 -2.65 5.3 5.3" role="img" aria-label="Stan kostki 3D">'+out+'</svg>'
  }
- function live(f){const h=renderCube(f);$('liveCube').innerHTML=h;document.body.classList.toggle('hasCube',!!h);if(!h){progress(0,[]);renderScramble();if(job&&opts.inputMode==='cube'){end();toast('Przerwano trening. Połącz ponownie kostkę.')}}}
+ let pose=null,liveState=null;
+ function orient(q){
+  pose=q;
+  if(valid(liveState))$('liveCube').innerHTML=renderCube(liveState,.65,q);
+ }
+ function live(f){liveState=f;const h=renderCube(f,.65,pose);$('liveCube').innerHTML=h;document.body.classList.toggle('hasCube',!!h);if(!h){progress(0,[]);renderScramble();if(job&&opts.inputMode==='cube'){end();toast('Przerwano trening. Połącz ponownie kostkę.')}}}
  function progress(n,turns,p,prefixes){
   const nodes=[...$('scramble').querySelectorAll('.move')];
   let bad=n<0;
@@ -190,5 +202,5 @@ window.T=(()=>{
   $('shareNative').onclick=()=>c.toBlob(async blob=>{const files=[new File([blob],'Twist.png',{type:'image/png'})];try{await navigator.share(navigator.canShare?.({files})?{files}:{text:'Twist · '+txt(s),url:'https://twistcube.netlify.app'})}catch(e){if(e.name!=='AbortError')toast('Pobierz grafikę PNG.')}})
  }
  $('lastCard').onclick=()=>share(solves[0]);
- return {view,range,begin,appearance,restore,blocked,locked,capture,refresh,after,zen,detail,live,progress,phases,wca,noManual:()=>job&&job.kind!=='drill',playing:()=>!!job,saved:()=>{}}
+ return {view,range,begin,appearance,restore,blocked,locked,capture,refresh,after,zen,detail,live,orient,progress,phases,wca,noManual:()=>job&&job.kind!=='drill',playing:()=>!!job,saved:()=>{}}
 })();
