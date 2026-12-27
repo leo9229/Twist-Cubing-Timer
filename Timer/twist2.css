@@ -186,7 +186,7 @@ body:not(.practice,.editing,.zen,.solving) .solveLayout{gap:9px}
 
 @font-face{font-family:TwistSeven;src:url('./twist-seven.ttf') format('truetype');font-display:swap}
 .screenOnly,#stats>.stat:first-child{display:none!important}
-body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]):not(.wallpaper){background-color:#26273e;background-image:linear-gradient(#10142f88,#1b1b404a 45%,#101124bd),url('./dusk.webp');background-size:cover;background-position:center;background-attachment:fixed}
+body.screenTheme:not(.practice,.zen):has(#timerView.active #mission[hidden]):not(.wallpaper){background-color:#26273e;background-image:linear-gradient(#10142f88,#1b1b404a 45%,#101124bd),url('./dusk.webp');background-size:cover;background-position:center;background-attachment:fixed}
 body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) .app{max-width:none;min-height:100svh;min-height:100dvh;padding:14px max(24px,env(safe-area-inset-left)) max(20px,env(safe-area-inset-bottom));display:flex;flex-direction:column;color:#fff;--muted:#e0e2f0;--text:#fff;--panel:#171929;--panel2:#28293b;--line:#ffffff33;color-scheme:dark}
 body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) .header{border:0;padding:0;margin:0 0 8px;z-index:15}
 body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) :is(.header-tools,.timer-controls) .btn,body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #board .icon-btn{background:#12162c55;backdrop-filter:blur(12px);border:1px solid #ffffff25;color:#fff;border-radius:20px;min-height:34px;padding:5px 13px;font-size:13px}
@@ -271,3 +271,47 @@ body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hi
 body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) .timer-controls .btn:disabled{opacity:.55}
 body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #display.extraWide{font-size:min(13vw,20vh)!important}
 @media(max-width:365px){body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #minimal{display:none}}
+
+/* Widget editing and saved custom sizes */
+body.editing #timerOptions,body.editing .web-footer{display:none}
+body.editing .edit-banner{position:sticky;top:6px;z-index:32}
+body.editing .editor{top:94px;max-height:calc(100dvh - 106px)}
+body.editing [data-preset][aria-pressed=true]{color:var(--on);background:var(--accent)}
+body.editing #board .widget,body:not(.practice,.zen,.solving) #board .widget.userSized{
+ align-self:start;height:var(--h);min-height:0;container-type:inline-size
+}
+body.editing #board .widget .edit-tools{zoom:var(--tool-scale,1);flex-shrink:0;min-height:35px;padding:4px 8px}
+body.editing #board .widget .edit-tools button{min-width:28px;min-height:28px;padding:3px}
+body.editing #board .widget .widget-head{display:none}
+body.editing #board .widget .widget-body,body:not(.practice,.zen,.solving) #board .widget.userSized .widget-body{zoom:var(--fit,1);min-height:0;opacity:1}
+body:not(.editing,.practice,.zen,.solving) #board .widget.userSized .widget-head{zoom:var(--fit,1)}
+body.editing #board #timer-wrap,body:not(.practice,.zen,.solving) #board .userSized #timer-wrap{min-height:0}
+body.editing #board #display,body:not(.practice,.zen,.solving) #board .userSized #display{font-size:clamp(36px,min(22cqw,calc(var(--h) * .32)),135px)!important}
+body.editing #board #hint{margin-top:5px}
+body.editing #board .widget.dragging{z-index:90;pointer-events:none;opacity:1;cursor:grabbing;transition:none;box-shadow:0 24px 55px #0006;will-change:transform}
+body.editing #board .widget.dragging *{pointer-events:none!important}
+body.editing #board .widget.drop-target{outline:3px dashed var(--accent)!important}
+body.editing .resize-right{top:14%;height:72%;width:22px}
+body.editing .resize-bottom{left:14%;width:72%;height:22px}
+body.editing .resize-corner{width:32px;height:32px}
+body.screenTheme.editing .edit-banner,body.screenTheme.editing .editor{background:color-mix(in srgb,var(--panel) 84%,transparent);backdrop-filter:blur(16px)}
+body.screenTheme:not(.zen,.practice):is(.editing,:not(.screenPreset)) #board .widget{background:#12162c54;backdrop-filter:blur(6px);color:white;--muted:#e3e5f4;--text:#fff;--panel2:#191c32aa;--line:#ffffff33}
+body.screenTheme:not(.zen,.practice):is(.editing,:not(.screenPreset)) #display{font-family:TwistSeven,system-ui;font-weight:400;letter-spacing:0}
+body.screenTheme:not(.zen,.practice):is(.editing,:not(.screenPreset)) #board :is(.solveStrip,#scrambleNote){display:none}
+body.screenTheme:not(.zen,.practice):is(.editing,:not(.screenPreset)) #stats .stat:first-child{display:block!important}
+body.screenTheme:not(.zen,.practice):is(.editing,:not(.screenPreset)) #stats .stat:nth-child(2){display:none}
+body.editing #board .widget[data-key=preview] .cube-preview{min-height:60px}
+body.editing #board .widget[data-key=preview] .cube-preview svg{max-height:130px}
+@media(max-width:1000px){
+ body.editing .editor{max-height:30dvh;top:0;width:100%;padding:10px}
+ body.editing .editor h2{display:none}
+ body.editing .editor h3{margin:4px 0}
+ body.editing .edit-banner{padding:9px}
+}
+@media(max-width:650px){
+ body.editing .board-shell{padding-right:10px}
+ body.editing .edit-banner{justify-content:space-between;gap:6px}
+ body.editing .edit-banner>div:first-child{display:contents}
+ body.editing .edit-banner .small{order:3}
+ body.editing .edit-banner .btn{font-size:12px;padding:5px 9px;min-height:32px}
+}

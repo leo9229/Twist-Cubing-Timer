@@ -233,7 +233,7 @@ window.T=(()=>{
    <div class="repLegend"><small>${en?'Last 50 reps':'Ostatnie 50 prób'}</small><small>${en?'Target':'Cel'} · ${j.goal} s</small></div>`;
  }
  function controls(){
-  for(const k of ['event','session','newSession','newScramble','previousScramble','nextScramble','customScramble','inspect','manual','quickMode','restore','editLayout','doRound','doCase'])$(k).disabled=!!job;
+  for(const k of ['event','session','newSession','newScramble','previousScramble','nextScramble','customScramble','inspect','manual','quickMode','restore','settingsEdit','doRound','doCase'])$(k).disabled=!!job;
   modeRadios.forEach(el=>el.disabled=!!job);
   $('mission').hidden=!job;
   if(!job){renderScramble();return}
