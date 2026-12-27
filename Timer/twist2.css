@@ -286,7 +286,7 @@ body.editing #board .widget .widget-head{display:none}
 body.editing #board .widget .widget-body,body:not(.practice,.zen,.solving) #board .widget.userSized .widget-body{zoom:var(--fit,1);min-height:0;opacity:1}
 body:not(.editing,.practice,.zen,.solving) #board .widget.userSized .widget-head{zoom:var(--fit,1)}
 body.editing #board #timer-wrap,body:not(.practice,.zen,.solving) #board .userSized #timer-wrap{min-height:0}
-body.editing #board #display,body:not(.practice,.zen,.solving) #board .userSized #display{font-size:clamp(36px,min(22cqw,calc(var(--h) * .32)),135px)!important}
+body.editing #board #display,body:not(.practice,.zen,.solving) #board .userSized #display{font-size:calc(clamp(36px,min(22cqw,calc(var(--h) * .32)),135px) * var(--content-scale,1))!important}
 body.editing #board #hint{margin-top:5px}
 body.editing #board .widget.dragging{z-index:90;pointer-events:none;opacity:1;cursor:grabbing;transition:none;box-shadow:0 24px 55px #0006;will-change:transform}
 body.editing #board .widget.dragging *{pointer-events:none!important}
@@ -315,3 +315,24 @@ body.editing #board .widget[data-key=preview] .cube-preview svg{max-height:130px
  body.editing .edit-banner .small{order:3}
  body.editing .edit-banner .btn{font-size:12px;padding:5px 9px;min-height:32px}
 }
+
+/* Per-widget controls */
+body.editing .board-shell{display:block}
+body.editing #board .widget .edit-tools{padding:4px 8px 4px 12px}
+body.editing #board .widget .edit-tools .pencil{display:grid;place-items:center;width:40px;height:40px;flex:none;border:1px solid var(--line);border-radius:50%;background:var(--panel);color:var(--accent);cursor:pointer}
+body.editing #board .widget .edit-tools .pencil:is(:hover,:focus-visible){background:var(--accent);color:var(--on)}
+#widgetDialog{width:min(440px,calc(100% - 24px));max-height:88dvh;overflow:auto;margin:auto}
+#widgetDialog::backdrop{background:#08081875;backdrop-filter:blur(4px)}
+#widgetDialog h2{margin:0;font-size:19px}
+#widgetDialog .penRow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:17px 0 7px}
+#widgetDialog>.penRow{margin:0 0 18px}
+#widgetDialog output{color:var(--accent);font-variant-numeric:tabular-nums}
+#widgetDialog input[type=range],#hideWidget{width:100%}
+#widgetDialog #choices{grid-template-columns:repeat(2,minmax(0,1fr))}
+#widgetDialog .widget-choice{color:var(--text);text-align:left;overflow-wrap:anywhere}
+#widgetDialog .widget-choice[aria-pressed=true]{border-color:var(--accent)}
+#widgetDialog .widget-choice b{font-size:18px;color:var(--accent)}
+#hideWidget{margin-top:8px;color:var(--red)}
+#widgetWidth{min-width:100px}
+@media(max-width:600px){.editing .edit-banner .inline{width:100%;justify-content:space-between;gap:4px}.editing .edit-banner .inline .btn{font-size:11px;padding:7px}}
+body.editing #board .widget .edit-tools .pencil{position:relative;z-index:20}
