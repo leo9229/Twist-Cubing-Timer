@@ -115,3 +115,71 @@ body.practice{background-image:radial-gradient(ellipse at 18% 40%,color-mix(in s
 .practice #repPanel svg{max-height:105px}
 .practice #display{max-width:100%}
 .practice #display.longRep{font-size:clamp(32px,9vw,76px)!important}
+
+/* Session dashboard */
+.solveStrip{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;border-radius:14px;background:color-mix(in srgb,var(--panel2) 76%,transparent);padding:6px 12px;margin-top:12px;font-size:13px;font-variant-numeric:tabular-nums}
+.solveStrip strong{color:var(--text);white-space:nowrap}
+.solveStrip label{display:flex;gap:5px;align-items:center;color:var(--muted)}
+.solveStrip input{font-size:15px;width:62px;padding:3px;text-align:center;border-radius:8px;min-height:27px}
+#solveDelta{font-weight:650;text-align:center}
+:is(.practice,.zen,.solving) .solveStrip{display:none}
+body:not(.practice,.zen,.solving,.editing) #board .widget[data-key=timer]{background:radial-gradient(ellipse at 50% 25%,color-mix(in srgb,var(--accent) 8%,transparent),transparent 72%),color-mix(in srgb,var(--panel) var(--surface),transparent);border-radius:24px}
+#board .widget[data-key=stats]{container-type:inline-size}
+#board #stats .stat{text-align:center;padding:10px 5px}
+#board #stats .stat small{white-space:normal;overflow-wrap:anywhere}
+@container (min-width:720px){#board #stats{grid-template-columns:repeat(6,minmax(0,1fr))}#board #stats strong{font-size:clamp(17px,2.2cqw,26px)}}
+@container (max-width:290px){#board #stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#board #chart{min-height:90px}
+#board #chart svg{max-height:160px}
+body:not(.practice,.zen,.solving,.editing) .solveLayout{gap:12px}
+body:not(.practice,.zen,.solving,.editing) .solveLayout #timer-wrap{min-height:175px}
+body:not(.practice,.zen,.solving,.editing) .solveLayout #display{font-size:min(12vw,15vh,146px)!important}
+body:not(.practice,.zen,.solving,.editing) .solveLayout .widget[data-key=stats]{background:none;box-shadow:none;border:0;min-height:auto}
+body:not(.practice,.zen,.solving,.editing) .solveLayout .widget[data-key=stats] .widget-head{display:none}
+body:not(.practice,.zen,.solving,.editing) .solveLayout .widget[data-key=stats] .widget-body{padding:0}
+.solveLayout #stats .stat{background:color-mix(in srgb,var(--panel) var(--surface),transparent);border-radius:16px}
+.solveLayout .widget[data-key=scramble] .widget-body{padding:0 12px 9px}
+.solveLayout #scramble{font:600 clamp(16px,1.65vw,22px)/1.45 ui-monospace,monospace!important}
+.solveLayout #recent{max-height:155px}
+.solveLayout .cube-preview svg{max-height:153px}
+.solveLayout .preview-body{gap:6px}
+@media(max-width:850px){
+ body:not(.practice,.zen,.solving,.editing) .solveLayout .widget{grid-column:span 12;min-height:auto}
+ body:not(.practice,.zen,.solving,.editing) .solveLayout .widget[data-key=preview]{order:1}
+ body:not(.practice,.zen,.solving,.editing) .solveLayout :is(.widget[data-key=list],.widget[data-key=goal]){order:2}
+ body:not(.practice,.zen,.solving,.editing) .solveLayout #display{font-size:clamp(55px,19vw,108px)!important}
+ body:not(.practice,.zen,.solving,.editing) .solveLayout #timer-wrap{min-height:150px}
+ .solveLayout #stats .stat strong{font-size:20px}
+ .solveLayout #chart{min-height:65px}
+ .solveLayout .timer-controls{gap:5px}
+ .solveLayout .timer-controls .btn{min-width:0;font-size:12px;padding:7px 9px}
+ .solveStrip{font-size:12px;padding:6px 8px;gap:5px}
+ .solveStrip input{width:48px;font-size:16px}
+}
+body:not(.practice,.editing,.zen,.solving) .app:has(#timerView.active .solveLayout){padding-top:9px}
+body:not(.practice,.editing,.zen,.solving) .app:has(#timerView.active .solveLayout) .header{padding:0 0 8px;margin-bottom:9px}
+body:not(.practice,.editing,.zen,.solving) #timerView:has(.solveLayout) .toolbar{margin-bottom:9px}
+body:not(.practice,.editing,.zen,.solving) .solveLayout{gap:9px}
+.solveLayout .widget-head{min-height:28px;padding:8px 14px 0}
+.solveLayout #timer-wrap #hint{margin-top:9px}
+.solveLayout .widget[data-key=chart] .widget-body{padding:0 10px 6px}
+.solveLayout #stats .stat{padding-block:7px}
+.solveLayout .widget[data-key=preview] .widget-body{padding:5px 12px 9px}
+.solveLayout .cube-preview{min-height:100px}
+.solveLayout .cube-preview svg{max-height:135px}
+.solveLayout #recent{max-height:140px}
+@media(min-width:851px) and (max-height:900px){
+ body:not(.practice,.editing,.zen,.solving) .solveLayout #timer-wrap{min-height:140px}
+ body:not(.practice,.editing,.zen,.solving) .solveLayout #display{font-size:min(11vw,13vh)!important}
+ body:not(.practice,.editing,.zen,.solving) .solveLayout .widget:is([data-key=timer],[data-key=preview]){min-height:272px}
+ .solveLayout .cube-preview svg{max-height:112px}
+ .solveLayout .timer-controls .btn{min-height:32px;padding:6px 12px}
+ .solveLayout .solveStrip{margin-top:7px;padding-block:4px}
+}
+@media(max-width:600px){
+ body:not(.practice,.editing,.zen,.solving) .solveLayout #timer-wrap{min-height:121px}
+ .solveLayout #scramble{font-size:15px!important}
+ .solveLayout .solveStrip{margin-top:8px}
+ .solveLayout #stats .stat{padding:6px 3px}
+ .solveLayout .widget[data-key=timer] .widget-body{padding:0 8px 9px}
+}
