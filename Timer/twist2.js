@@ -16,7 +16,7 @@ window.T=(()=>{
  $('saveLook').onclick=()=>{const name=$('lookName').value.trim();if(!name)return toast('Wpisz nazwę motywu');if(opts.looks.length>=30)return toast('Zapisano już 30 motywów');opts.looks.unshift({name,...style(opts)});listLooks();save();$('lookName').value='';toast('Motyw zapisany')};
  $('removeLook').onclick=()=>{opts.looks.splice(+$('looks').value,1);listLooks();save()};
  $('applyLook').onclick=()=>{Object.assign(opts,style(opts.looks[+$('looks').value]));syncSettings();save();toast('Zastosowano motyw')};
- function zen(on){if(on){if(job)return toast('Tryb Zen jest dostępny poza rundą.');openView('timer');if(!layout.config.timer.visible)return toast('Włącz widżet stopera');if(opts.inputMode==='cube'&&$('cubeConnect').textContent!=='Rozłącz'||opts.inputMode==='ble'&&!bleActive)return toast('Najpierw połącz urządzenie')}
+ function zen(on){if(on){if(job)return toast('Tryb Zen jest dostępny poza rundą.');openView('timer');if(!layout.config.timer.visible)return toast('Włącz widżet stopera');if(opts.inputMode==='cube'&&!window.twistSmartConnected?.()||opts.inputMode==='ble'&&!bleActive)return toast('Najpierw połącz urządzenie')}
  document.body.classList.toggle('zen',on);$('timer-wrap').focus({preventScroll:true})}
  $('minimal').onclick=()=>zen(true);$('leaveZen').onclick=()=>zen(false);
  function day(date=new Date(),shift=0){const d=new Date(date);d.setDate(d.getDate()+shift);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
@@ -159,38 +159,114 @@ window.T=(()=>{
   $('roundStats').innerHTML=a.length?'<div class="row2">'+a.map((s,i)=>'<button class="btn" data-at="'+i+'">'+txt(s)+'</button>').join('')+'</div><p>Ao5 · <b>'+wca(a)+'</b></p>':'';
   $('roundStats').onclick=e=>{if(e.target.dataset.at)detailDialog(a[+e.target.dataset.at].id)}
  }
+ const drillPanel=document.createElement('section');
+ drillPanel.id='repPanel';drillPanel.hidden=true;
+ $('board').parentElement.after(drillPanel);
+ function setupPractice(){
+  const en=english(),j=job;
+  j.reps=[];j.goal=5;
+  document.body.classList.add('practice');
+  drillPanel.hidden=false;
+  const mode={touch:en?'Space / touch':'Spacja / dotyk',manual:en?'Manual':'Ręcznie',cube:'Smart Cube',ble:'Bluetooth'};
+  $('mission').innerHTML=`
+   <div class="repTop"><button class="btn" id="cancelMission">‹ ${en?'Finish':'Zakończ'}</button><strong>${esc(j.label)}</strong><small>${mode[opts.inputMode]}</small></div>
+   <div class="repCase">${current().svg}<div><small>${en?'ALGORITHM':'ALGORYTM'} · ${j.moves} HTM</small><b>${esc(current().alg)}</b></div></div>
+   <div class="repSetup"><small>${en?'SETUP':'USTAWIENIE'}</small><b>${esc(j.alg)}</b></div>
+   <div class="repOptions"><div><button id="repFree" aria-pressed="true">${en?'Reps':'Powtórzenia'}</button><button id="repBeat" aria-pressed="false">${en?'Metronome':'Metronom'}</button></div>
+   <label id="tempoWrap" hidden><input type="number" id="repTempo" min="30" max="300" value="120"> BPM</label>
+   <label>${en?'Target':'Cel'} <input id="repGoal" type="number" step=".1" min=".1" max="999" value="5"> s</label></div>`;
+  $('cancelMission').onclick=()=>{
+   if(state!=='idle')return toast(en?'Stop the timer first':'Najpierw zatrzymaj pomiar');
+   reset();end();generate(true);openView('training');$('algTrainer').scrollIntoView();
+  };
+  $('repGoal').onchange=e=>{
+   if(e.target.valueAsNumber>=.1&&e.target.valueAsNumber<=999)j.goal=e.target.valueAsNumber;
+   e.target.value=j.goal;repStats();
+  };
+  function tempo(on){
+   clearInterval(j.beat);
+   $('repFree').setAttribute('aria-pressed',String(!on));$('repBeat').setAttribute('aria-pressed',String(on));
+   $('tempoWrap').hidden=!on;
+   if(on){
+    const bpm=Math.min(300,Math.max(30,Number($('repTempo').value)||120));
+    $('repTempo').value=bpm;armSound();
+    const click=()=>{
+     if(document.hidden)return;
+     $('repBeat').animate([{opacity:.45},{opacity:1}],{duration:140});
+     if(opts.beeps&&audioContext){
+      const o=audioContext.createOscillator(),g=audioContext.createGain(),t=audioContext.currentTime;
+      o.frequency.value=960;g.gain.setValueAtTime(.08,t);g.gain.exponentialRampToValueAtTime(.0001,t+.04);
+      o.connect(g);g.connect(audioContext.destination);o.start();o.stop(t+.05);
+     }
+    };
+    click();j.beat=setInterval(click,60000/bpm);
+   }
+   $('timer-wrap').focus({preventScroll:true});
+  }
+  $('repTempo').onchange=$('repBeat').onclick=()=>tempo(true);
+  $('repFree').onclick=()=>tempo(false);
+  repStats();window.scrollTo(0,0);$('timer-wrap').focus({preventScroll:true});
+ }
+ function repStats(){
+  const j=job,en=english(),a=j.reps,goal=j.goal*1000;
+  const times=a.map(val).filter(Number.isFinite),best=times.length?Math.min(...times):null;
+  const tps=s=>(s.trace?.length>1?s.trace.length-1:j.moves)*1000/s.ms;
+  const speeds=a.filter(s=>isFinite(val(s))&&s.ms>0).map(tps);
+  let streak=0;while(streak<a.length&&val(a[streak])<=goal)streak++;
+  const metrics=[[en?'Best':'Rekord',showAvg(best)],['Ao5',showAvg(avg(a,5))],['Ao12',showAvg(avg(a,12))],[en?'Mean':'Średnia',showAvg(mean(times))],[en?'Best TPS':'Maks. TPS',speeds.length?Math.max(...speeds).toFixed(2):'—'],[en?'Streak':'Seria',streak]];
+  const last=a[0],diff=last?val(last)-goal:null;
+  const msg=!last?(en?'Ready for the first rep':'Czas na pierwszą próbę'):!isFinite(diff)?'DNF':tps(last).toFixed(2)+' TPS · '+(diff===0?(en?'On target':'Cel osiągnięty'):(Math.abs(diff)/1000).toFixed(2)+' s '+(diff<0?(en?'under target':'poniżej celu'):(en?'over target':'powyżej celu')));
+  const points=a.slice(0,50).reverse().map(val),valid=points.filter(Number.isFinite);
+  const lo=Math.min(goal,...valid),hi=Math.max(goal,...valid);
+  const y=t=>hi===lo?48:84-72*(t-lo)/(hi-lo);
+  const x=i=>points.length===1?320:10+620*i/(points.length-1);
+  let plot='<path stroke="var(--accent)" opacity=".55" stroke-dasharray="6 5" d="M0 '+y(goal)+'h640"/>';
+  points.forEach((v,i)=>{
+   if(!isFinite(v)){plot+='<text x="'+x(i)+'" y="86" text-anchor="middle" fill="#ff798c">×</text>';return}
+   if(isFinite(points[i-1]))plot+='<line x1="'+x(i-1)+'" y1="'+y(points[i-1])+'" x2="'+x(i)+'" y2="'+y(v)+'" stroke="currentColor" opacity=".65" stroke-width="2"/>';
+   plot+='<circle cx="'+x(i)+'" cy="'+y(v)+'" r="4" fill="'+(v<=goal?'#48dca0':'#ff8294')+'"><title>'+fmt(v)+'</title></circle>';
+  });
+  drillPanel.innerHTML=`<div class="repResult" aria-live="polite">${msg}${last&&isFinite(diff)&&a.slice(1).every(s=>val(s)>val(last))?(en?' · New best!':' · Rekord serii!'):''}</div>
+   <div class="repLine"><b>${en?'Reps':'Powtórzenia'} · ${a.length}</b></div>
+   <div class="repMetrics">${metrics.map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('')}</div>
+   <svg viewBox="0 0 640 96" role="img" aria-label="${en?'Recent times':'Ostatnie czasy'}">${plot}</svg>
+   <div class="repLegend"><small>${en?'Last 50 reps':'Ostatnie 50 prób'}</small><small>${en?'Target':'Cel'} · ${j.goal} s</small></div>`;
+ }
  function controls(){
   for(const k of ['event','session','newSession','newScramble','previousScramble','nextScramble','customScramble','inspect','manual','quickMode','restore','editLayout','doRound','doCase'])$(k).disabled=!!job;
   modeRadios.forEach(el=>el.disabled=!!job);
   $('mission').hidden=!job;
   if(!job){renderScramble();return}
+  if(job.kind==='drill'){if(!job.reps)setupPractice();return}
   $('mission').innerHTML='<strong>'+esc(job.label)+'</strong><span>'+esc(job.kind==='round'?'Próba '+(job.count+1)+' z 5 · inspekcja 15 s':job.kind==='drill'?'Wykonaj scramble, a następnie rozwiąż przypadek.':'Wspólny scramble · wynik trafi do pokoju')+'</span><button class="btn" id="cancelMission">Zakończ</button>';
   $('cancelMission').onclick=()=>{if(state!=='idle')return toast('Najpierw zatrzymaj pomiar');reset();end();generate(true)}
  }
  function end(){
   if(!job)return;
   if(job.kind==='round'){opts.inspect=job.old;store('twist-round-active',null)}
+  if(job.kind==='drill'){clearInterval(job.beat);document.body.classList.remove('practice');drillPanel.hidden=true;$('mission').replaceChildren();applyLayout()}
   job=null;save();syncSettings();controls();roundInfo()
  }
  if(load('twist-round-active',null)!==null){opts.inspect=load('twist-round-active',false);store('twist-round-active',null);save();syncSettings()}
  function begin(j){
   if(job||state!=='idle'||editing||inspectAt)return toast('Najpierw zakończ bieżący trening.');
-  if((opts.inputMode==='ble'&&!bleActive)||(opts.inputMode==='cube'&&$('cubeConnect').textContent!=='Rozłącz'))return toast('Najpierw połącz urządzenie lub wybierz spację / dotyk.');
+  if((opts.inputMode==='ble'&&!bleActive)||(opts.inputMode==='cube'&&!window.twistSmartConnected?.()))return toast('Najpierw połącz urządzenie lub wybierz spację / dotyk.');
   if(opts.inputMode==='manual'&&j.kind!=='drill')return toast('Wybierz spację / dotyk albo urządzenie Bluetooth.');
   if(j.kind==='round'&&opts.inputMode==='ble')return toast('Wybierz spację / dotyk lub Smart Cube, aby użyć inspekcji.');
   if(event!=='333'){$('event').value='333';$('event').onchange()}
   if(j.kind==='round'){j.old=opts.inspect;store('twist-round-active',j.old);opts.inspect=true;lastRound=id();store('twist-round',lastRound)}
   request++;job=j;openView('timer');reset();setScramble(j.alg,'custom');controls()
  }
- $('doCase').onclick=()=>begin({kind:'drill',label:current().name,key:current().key,alg:inv($('algorithm').textContent)});
+ $('doCase').onclick=()=>begin({kind:'drill',label:current().name,key:current().key,moves:current().alg.trim().split(/\s+/).length,alg:inv($('algorithm').textContent)});
  $('doRound').onclick=()=>begin({kind:'round',label:'Runda 3×3',count:0,alg:fallbackScramble('333')});
  function capture(s){if(job?.kind==='room')s.note='Runda online';if(job?.kind==='drill')s.drill=job.key;if(job?.kind==='round')s.round=lastRound}
  function after(s){
-  if(opts.celebrate!==false&&isFinite(val(s))&&!mine().some(v=>v!==s&&val(v)<=val(s))){
+  if(job?.kind!=='drill'&&opts.celebrate!==false&&isFinite(val(s))&&!mine().some(v=>v!==s&&val(v)<=val(s))){
    const el=$('record');el.textContent='✦ Rekord sesji · '+txt(s);el.classList.remove('showPB');void el.offsetWidth;el.classList.add('showPB')
   }
   if(!job)return false;
   const j=job;
+  if(j.kind==='drill'){j.reps.unshift(s);repStats();if(opts.inputMode==='touch')hint(english()?'Hold, then release on green · Space or touch':IDLE);setScramble(j.alg,'custom',false);return true}
   if(j.kind==='round'&&++j.count<5){j.alg=fallbackScramble('333');setScramble(j.alg,'custom');controls();return true}
   end();
   if(j.kind==='room')j.submit(s);
