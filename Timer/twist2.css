@@ -183,3 +183,91 @@ body:not(.practice,.editing,.zen,.solving) .solveLayout{gap:9px}
  .solveLayout #stats .stat{padding:6px 3px}
  .solveLayout .widget[data-key=timer] .widget-body{padding:0 8px 9px}
 }
+
+@font-face{font-family:TwistSeven;src:url('./twist-seven.ttf') format('truetype');font-display:swap}
+.screenOnly,#stats>.stat:first-child{display:none!important}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]):not(.wallpaper){background-color:#26273e;background-image:linear-gradient(#10142f88,#1b1b404a 45%,#101124bd),url('./dusk.webp');background-size:cover;background-position:center;background-attachment:fixed}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) .app{max-width:none;min-height:100svh;min-height:100dvh;padding:14px max(24px,env(safe-area-inset-left)) max(20px,env(safe-area-inset-bottom));display:flex;flex-direction:column;color:#fff;--muted:#e0e2f0;--text:#fff;--panel:#171929;--panel2:#28293b;--line:#ffffff33;color-scheme:dark}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) .header{border:0;padding:0;margin:0 0 8px;z-index:15}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) :is(.header-tools,.timer-controls) .btn,body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #board .icon-btn{background:#12162c55;backdrop-filter:blur(12px);border:1px solid #ffffff25;color:#fff;border-radius:20px;min-height:34px;padding:5px 13px;font-size:13px}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) .timer-controls :is(#tapTimer,.primary,.danger){background:var(--accent);color:var(--on)}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) .timer-controls .danger{background:#ef5464;color:white}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) .screenOnly{display:inline-flex!important}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) :is(.web-footer,#installTwist,#scrambleNote,.solveStrip,.widget-head h2,.timer-status){display:none!important}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #timerView.active,body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) .board-shell,body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #board{display:flex;flex-direction:column;flex:1;align-items:stretch;width:100%;gap:0}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]):not(.screenOptionsOpen) #timerOptions{display:none}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #timerOptions{background:#171929de;padding:10px;border-radius:18px;margin:4px auto;backdrop-filter:blur(18px);z-index:9}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #board .widget{min-height:0;border:0;box-shadow:none;background:none;backdrop-filter:none;overflow:visible}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #board .widget-body,body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #board .widget-head{padding:0;min-height:0}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #board .widget[data-key=scramble]{align-items:center;margin:clamp(5px,2vh,26px) auto 0;width:min(95%,1100px)}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #scramble{font-size:clamp(17px,2.1vw,30px)!important;line-height:1.55;text-shadow:0 2px 6px #101327aa;word-spacing:.07em}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #board [data-key=scramble] .widget-head{order:2;margin:7px auto 0}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #board [data-key=scramble] .icon-btn{font-size:17px;width:35px;padding:0;align-items:center;justify-content:center}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #board .widget[data-key=timer]{flex:1;min-height:220px}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #board [data-key=timer] .widget-head{display:none}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #timer-wrap{min-height:0;flex:1;padding:22px 0;gap:15px}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #display{font:400 min(30vw,29vh)/1 TwistSeven,system-ui!important;font-synthesis:none;letter-spacing:0;text-shadow:0 6px 32px #1a123855,0 1px 5px #20184225}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #display.wideTime{font-size:min(24vw,27vh)!important}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #display.longRep{font-size:min(19vw,25vh)!important}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #display.extraWide{font-size:min(14vw,21vh)!important}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #hint{margin:0;color:#fffe;text-shadow:0 1px 5px #000b;font-weight:500;font-size:13px}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) .timer-controls{margin:6px auto 22px}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #board [data-key=stats] .widget-head,body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #stats>.stat:nth-child(2){display:none}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #board .widget[data-key=stats]{container-type:normal;align-self:center;width:min(880px,calc(100% - 255px));margin:0 auto}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #board #stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;border-radius:22px;background:#0d10275c;backdrop-filter:blur(16px);border:1px solid #ffffff26;padding:16px 3px}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #board #stats .stat{background:none;border:0;border-radius:0;padding:0 3px;box-shadow:none}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #board #stats .stat:first-child{display:block!important}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #board #stats .stat:nth-child(n+3){border-left:1px solid #fff2}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #board #stats strong{font-size:clamp(17px,2vw,27px);font-variant-numeric:tabular-nums;margin:4px 0 0}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #board #stats small{font-size:12px}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #board .widget[data-key=preview]{position:fixed;right:20px;bottom:22px;width:108px;z-index:4}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]):not(.screenCubeOpen) #board [data-key=preview] :is(.widget-head,.preview-body>:not(#cubePreview)){display:none}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #cubePreview{min-height:0}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]):not(.screenCubeOpen) #cubePreview :is(svg,twisty-player){width:100%;height:100px;filter:drop-shadow(0 3px 6px #1117)}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #screenCube{position:absolute;inset:0;z-index:5;border:0;background:transparent;cursor:pointer}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]).screenCubeOpen #board .widget[data-key=preview]{width:min(360px,92vw);background:#151928ed;border:1px solid #ffffff28;border-radius:22px;padding:15px;z-index:12;backdrop-filter:blur(20px)}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]).screenCubeOpen #screenCube{inset:-1px 0 auto auto;color:#fff;width:44px;height:44px;align-items:center;justify-content:center}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]).screenCubeOpen #screenCube::after{content:"×";font-size:22px}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]).screenCubeOpen #cubePreview{min-height:160px}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]).solving #board .widget[data-key=timer]{min-height:100dvh}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]).solving #display{font-size:min(32vw,36vh)!important}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]).solving #display.wideTime{font-size:min(21vw,29vh)!important}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]).solving #display.longRep{font-size:min(15vw,24vh)!important}
+@media(max-width:850px){
+ body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) .app{padding:12px 12px max(14px,env(safe-area-inset-bottom))}
+ body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #board .widget[data-key=stats]{width:100%}
+ body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]):not(.screenCubeOpen) #board .widget[data-key=preview]{width:70px;bottom:117px;right:14px}
+ body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]):not(.screenCubeOpen) #cubePreview :is(svg,twisty-player){height:65px}
+ body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #board #stats small{font-size:11px}
+ body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #board #stats strong{font-size:18px}
+}
+@media(max-width:600px){
+ body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) .header-tools{gap:4px}
+ body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) .header-tools .btn,body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) .timer-controls .btn{font-size:12px;min-width:0;padding:5px 9px}
+ body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) .brand>div{display:none}
+ body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) .timer-controls{gap:5px;margin:10px auto 17px}
+ body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #board #stats{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:12px;padding:12px 3px}
+ body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #board #stats .stat:nth-child(5){border:0}
+ body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]):not(.screenCubeOpen) #board .widget[data-key=preview]{position:relative;order:-1;align-self:center;right:auto;bottom:auto;margin-top:8px}
+ body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #board .widget[data-key=scramble]{order:-2;margin-top:8px;width:100%}
+ body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #scramble{font-size:16px!important}
+ body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #timer-wrap{min-height:135px}
+ body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #display{font-size:32vw!important}
+ body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #board .widget[data-key=timer]{min-height:180px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) .app{padding-block:5px}
+ body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #board .widget[data-key=scramble]{margin:0}
+ body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #scramble{font-size:14px!important}
+ body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #timer-wrap{padding:4px;gap:4px}
+ body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #board .widget[data-key=timer]{min-height:135px}
+ body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) .timer-controls{margin:4px auto}
+ body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #board #stats{padding:5px}
+ body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]):not(.screenCubeOpen) #board .widget[data-key=preview]{display:none}
+}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #board #stats .stat:nth-child(n+5) small{text-transform:capitalize}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #display.ready{color:#74ffbb}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #display.holding{color:#ff879b}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) .timer-controls .btn:disabled{opacity:.55}
+body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #display.extraWide{font-size:min(13vw,20vh)!important}
+@media(max-width:365px){body.screenPreset:not(.editing,.practice,.zen):has(#timerView.active #mission[hidden]) #minimal{display:none}}
