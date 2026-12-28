@@ -498,8 +498,8 @@ $('quickTimeForm').onsubmit=e=>{
  if(opts.inputMode!=='manual'||state!=='idle'||editing||inspectAt||window.T?.noManual()||window.T?.blocked())return;
  const en=document.documentElement.lang==='en';
  if(!currentScramble)return toast(en?'Wait for the scramble':'Poczekaj na scramble');
- const ms=parseManualTime(quickTime.value);
- if(!ms){quickTime.select();return toast(en?'Enter a valid time, e.g. 12.34':'Wpisz poprawny czas, np. 12,34')}
+ const ms=parseQuickTime(quickTime.value);
+ if(!ms){quickTime.select();return toast(en?'Enter a valid time, e.g. 1234 = 12.34 s':'Wpisz poprawny czas, np. 1234 = 12,34 s')}
  const s=addSolve(ms,currentScramble);
  quickTime.value='';
  setDisplay(txt(s));
@@ -584,6 +584,13 @@ function openView(v){if(v!=='timer'&&window.T?.playing())return toast('Zakończ 
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>openView(b.dataset.view));
 function modal(html){$('modalBody').innerHTML=html;if(!$('modal').open)$('modal').showModal();$('modalBody').querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$('modal').close())}
 function dialogFooter(label='Zapisz'){return `<div class="dialog-actions"><button type="button" class="btn" data-close>Anuluj</button><button type="submit" class="btn primary">${label}</button></div>`}
+// Digit-only manual entry uses minutes, seconds and hundredths from the right.
+function parseQuickTime(value){
+ const raw=value.trim();
+ if(!/^\d+$/.test(raw))return parseManualTime(raw);
+ const digits=raw.padStart(5,'0');
+ return parseManualTime(digits.slice(0,-4)+':'+digits.slice(-4,-2)+'.'+digits.slice(-2));
+}
 function parseManualTime(value){
  const m=value.trim().replace(',','.').match(/^(?:(\d+):)?(\d+(?:\.\d+)?)$/);
  if(!m||(m[1]&&Number(m[2])>=60))return null;
